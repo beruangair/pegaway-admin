@@ -85,7 +85,7 @@ export default function Employees() {
         {emps.isLoading ? <Loading /> : emps.error ? <div className="p-4"><ErrorBox error={friendlyError(emps.error)} onRetry={() => emps.refetch()} /></div> : rows.length === 0 ? <Empty title="No employees match" /> : (
           <div className="overflow-x-auto">
             <table className="t min-w-[900px]">
-              <thead><tr><th scope="col" style={{ width: '20%' }}>Employee</th><th scope="col" style={{ width: '21%' }}>Email</th><th scope="col" style={{ width: '9%' }}>Role</th><th scope="col" style={{ width: '13%' }}>Schedule</th><th scope="col" style={{ width: '16%' }}>Primary location</th><th scope="col" style={{ width: '8%' }}>Status</th><th scope="col" style={{ width: '13%' }}>Last activity</th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: '20%' }}>Employee</th><th scope="col" style={{ width: '21%' }}>Email</th><th scope="col" style={{ width: '9%' }}>Role</th><th scope="col" style={{ width: '13%' }}>Schedule</th><th scope="col" style={{ width: '16%' }}>Work locations</th><th scope="col" style={{ width: '8%' }}>Status</th><th scope="col" style={{ width: '13%' }}>Last activity</th></tr></thead>
               <tbody>
                 {rows.map((e) => (
                   <tr key={e.id} className="clickable" onClick={() => nav(`/employees/${e.id}`)}>
@@ -93,7 +93,7 @@ export default function Employees() {
                     <td className="break-all">{e.email}</td>
                     <td><Chip tone={roleLabel(e.role) === 'Admin' ? 'info' : 'mute'}>{roleLabel(e.role)}</Chip></td>
                     <td>{e.has_schedule ? 'Shift 1 + 2' : <Chip tone="warn">No schedule</Chip>}</td>
-                    <td>{e.primary_location ?? <span className="text-subtle">Any active</span>}</td>
+                    <td>{e.primary_location ? <>{e.primary_location}{e.location_count > 1 && <span className="text-xs text-subtle"> +{e.location_count - 1}</span>}</> : <Chip tone="warn">No location</Chip>}</td>
                     <td><Chip tone={e.is_active ? 'ok' : 'mute'}>{e.is_active ? 'Active' : 'Inactive'}</Chip></td>
                     <td className="text-muted">{e.last_activity_at ? fmtDateTime(e.last_activity_at) : '—'}</td>
                   </tr>
@@ -115,10 +115,10 @@ export default function Employees() {
               <Field label="Phone"><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputCls} /></Field>
               <Field label="Temporary password"><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={`${inputCls} font-mono`} /></Field>
               <Field label="First workday"><input type="date" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} className={inputCls} /></Field>
-              <Field label="Primary location"><select value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={inputCls}><option value="">Any active location</option>{(locs.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
+              <Field label="Primary location"><select value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={inputCls}><option value="">Add later on their page</option>{(locs.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
               <Field label="Annual leave (days)"><input type="number" min={0} max={60} step={0.5} value={form.leave} onChange={(e) => setForm({ ...form, leave: Number(e.target.value) })} className={inputCls} /></Field>
             </div>
-            <p className="m-0 text-xs text-subtle">New accounts are employees with the split-shift schedule (Shift 1 + Shift 2, Mon–Fri). Make someone an admin from their page.</p>
+            <p className="m-0 text-xs text-subtle">New accounts are employees with the split-shift schedule (Shift 1 + Shift 2, Mon–Fri). They can only clock in at their registered locations: pick one here or add their home on their page.</p>
             <Button variant="primary" disabled={!valid || create.isPending} onClick={() => form && create.mutate(form)}>{create.isPending ? 'Creating…' : 'Create account'}</Button>
           </>
         )}

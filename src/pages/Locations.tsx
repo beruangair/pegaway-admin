@@ -20,6 +20,7 @@ export default function Locations() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [paste, setPaste] = useState('');
   const [assignOpen, setAssignOpen] = useState(false);
+  const [who, setWho] = useState('all');
 
   const locs = useQuery({
     queryKey: ['locations'],
@@ -29,7 +30,8 @@ export default function Locations() {
     queryKey: ['people-active'],
     queryFn: async () => must(await supabase.from('profiles').select('id, full_name, employee_code').eq('is_active', true).order('full_name')) as { id: string; full_name: string | null; employee_code: string | null }[],
   });
-  const rows = useMemo(() => (locs.data ?? []).filter((l) => !q || `${l.name} ${l.address}`.toLowerCase().includes(q.toLowerCase())), [locs.data, q]);
+  const rows = useMemo(() => (locs.data ?? []).filter((l) => (!q || `${l.name} ${l.address}`.toLowerCase().includes(q.toLowerCase()))
+    && (who === 'all' || (who === 'none' ? l.employee_work_locations.length === 0 : l.employee_work_locations.some((e) => e.employee_id === who)))), [locs.data, q, who]);
   const sel = (locs.data ?? []).find((l) => l.id === selId) ?? null;
   useEffect(() => {
     const first = (locs.data ?? [])[0];
@@ -55,7 +57,35 @@ export default function Locations() {
     onError: (e) => toast(friendlyError(e), 'bad'),
   });
 
+  const remove = useMutation({
+    mutationFn: async (l: Loc) => {
+      const { error } = await supabase.from('work_locations').delete().eq('id', l.id);
+      if (error) {
+        if ((error as { code?: string }).code === '23503') {
+          if (!confirm(`"${l.name}" is used in attendance history, so it can't be deleted. Deactivate it instead? Nobody can clock in there any more.`)) return 'kept';
+          must(await supabase.from('work_locations').update({ is_active: false }).eq('id', l.id).select('id').single());
+          must(await supabase.from('employee_work_locations').delete().eq('work_location_id', l.id));
+          return 'deactivated';
+        }
+        throw error;
+      }
+      return 'deleted';
+    },
+    onSuccess: (r) => {
+      if (r === 'kept') return;
+      toast(r === 'deleted' ? 'Location deleted' : 'Location deactivated and removed from employees');
+      setSelId(null); setDraft(null);
+      qc.invalidateQueries({ queryKey: ['locations'] }); qc.invalidateQueries({ queryKey: ['employees'] }); qc.invalidateQueries({ queryKey: ['emp-locs'] });
+    },
+    onError: (e) => toast(friendlyError(e), 'bad'),
+  });
+
   const pick = (l: Loc) => { setSelId(l.id); setDraft(l); setAssignOpen(false); };
+  const nameOf = (id: string) => people.data?.find((p) => p.id === id)?.full_name ?? '…';
+  const names = (l: Loc) => {
+    const n = l.employee_work_locations.map((e) => nameOf(e.employee_id));
+    return n.length > 2 ? `${n.slice(0, 2).join(', ')} +${n.length - 2}` : n.join(', ');
+  };
   const assigned = new Set(sel?.employee_work_locations.map((e) => e.employee_id) ?? []);
   const valid = draft && draft.name.trim() && Math.abs(draft.latitude) <= 90 && Math.abs(draft.longitude) <= 180 && draft.radius_meters >= 30;
 
@@ -64,23 +94,24 @@ export default function Locations() {
       <PageHeader title="Work locations" sub="Clock In, Break, After Break and Clock Out must happen within a location radius" actions={<Button variant="primary" onClick={() => { setSelId(null); setDraft({ ...NEW }); }}>Add location</Button>} />
       <div className="flex flex-wrap items-start gap-5">
         <Card className="min-w-0 flex-[1_1_420px] overflow-hidden">
-          <div className="p-4"><SearchInput value={q} onChange={setQ} placeholder="Search location" /></div>
+          <div className="flex flex-wrap gap-2 p-4"><SearchInput value={q} onChange={setQ} placeholder="Search location" />
+            <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Filter by employee" className={`${inputCls} h-10`}><option value="all">All employees</option><option value="none">Not registered for anyone</option>{(people.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div>
           {locs.isLoading ? <Loading /> : locs.error ? <div className="p-4"><ErrorBox error={friendlyError(locs.error)} onRetry={() => locs.refetch()} /></div> : rows.length === 0 ? <Empty title="No locations yet" /> : (
             <table className="t">
-              <thead><tr><th scope="col" style={{ width: '54%' }}>Location</th><th scope="col" className="text-right" style={{ width: '14%' }}>Radius</th><th scope="col" className="text-right" style={{ width: '14%' }}>People</th><th scope="col" style={{ width: '18%' }}>Status</th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: '42%' }}>Location</th><th scope="col" className="text-right" style={{ width: '16%' }}>Radius</th><th scope="col" style={{ width: '22%' }}>Registered for</th><th scope="col" style={{ width: '20%' }}>Status</th></tr></thead>
               <tbody>
                 {rows.map((l) => (
                   <tr key={l.id} className={`clickable ${selId === l.id ? 'selected' : ''}`} onClick={() => pick(l)}>
                     <th scope="row"><div className="flex flex-col"><span className="font-semibold">{l.name}</span><span className="text-xs text-subtle">{l.address || `${l.latitude.toFixed(5)}, ${l.longitude.toFixed(5)}`}</span></div></th>
                     <td className="num text-right">{l.radius_meters} m</td>
-                    <td className="num text-right">{l.employee_work_locations.length || 'all*'}</td>
+                    <td>{l.employee_work_locations.length === 0 ? <span className="text-xs text-warn-strong">Nobody</span> : <span className="text-[13px]">{names(l)}</span>}</td>
                     <td><Chip tone={l.is_active ? 'ok' : 'mute'}>{l.is_active ? 'Active' : 'Inactive'}</Chip></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
-          <p className="m-0 border-t border-line px-4 py-3 text-xs text-subtle">* An employee with no assigned locations may use any active location.</p>
+          <p className="m-0 border-t border-line px-4 py-3 text-xs text-subtle">Work is WFA: each employee can only clock in at the locations registered for them. Add an employee's home or other places from their page (Employees › name › Work locations).</p>
         </Card>
 
         {draft && (
@@ -103,8 +134,8 @@ export default function Locations() {
             </label>
             <label className="flex items-center gap-2.5 text-sm font-semibold"><input type="checkbox" checked={draft.is_active} onChange={(e) => setDraft({ ...draft, is_active: e.target.checked })} className="h-[18px] w-[18px] accent-primary" />Active</label>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {sel ? <button type="button" className="border-0 bg-transparent p-0 text-[13px] font-bold text-primary" onClick={() => setAssignOpen((v) => !v)}>{assignOpen ? 'Hide' : 'Manage'} employees ({sel.employee_work_locations.length})</button> : <span />}
-              <div className="flex gap-2.5">{sel && <Button onClick={() => setDraft(sel)}>Reset</Button>}<Button variant="primary" disabled={!valid || save.isPending} onClick={() => draft && save.mutate(draft)}>{draft.id ? 'Save changes' : 'Create location'}</Button></div>
+              {sel ? <button type="button" className="border-0 bg-transparent p-0 text-[13px] font-bold text-primary" onClick={() => setAssignOpen((v) => !v)}>{assignOpen ? 'Hide' : 'Choose'} who can use it ({sel.employee_work_locations.length})</button> : <span />}
+              <div className="flex gap-2.5">{sel && <Button variant="danger" disabled={remove.isPending} onClick={() => confirm(`Delete "${sel.name}"?`) && remove.mutate(sel)}>Delete</Button>}{sel && <Button onClick={() => setDraft(sel)}>Reset</Button>}<Button variant="primary" disabled={!valid || save.isPending} onClick={() => draft && save.mutate(draft)}>{draft.id ? 'Save changes' : 'Create location'}</Button></div>
             </div>
             {assignOpen && sel && (
               <div className="flex max-h-72 flex-col overflow-y-auto rounded-xl border border-line">

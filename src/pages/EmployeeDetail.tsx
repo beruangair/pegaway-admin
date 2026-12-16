@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { adminUsers, roleLabel, useEmployees } from '../lib/queries';
 import { fmtDate, fmtDateTime, fmtDuration, initials, todayWib } from '../lib/format';
 import { Button, Card, Chip, Drawer, ErrorBox, Field, inputCls, Loading, toast } from '../components/ui';
+import MapPicker from '../components/MapPicker';
 
 interface Ewl { work_location_id: string; is_primary: boolean; work_locations: { name: string; radius_meters: number; is_active: boolean } | null }
 interface Monthly { employee_id: string; present: number; late: number; missing: number; leave_days: number; absent: number; worked_seconds: number; overtime_seconds: number; days_so_far: number }
@@ -29,6 +30,7 @@ export default function EmployeeDetail() {
   const [sched, setSched] = useState<string | null>(null);
   const [addLoc, setAddLoc] = useState('');
   const [leave, setLeave] = useState<number | null>(null);
+  const [newLoc, setNewLoc] = useState<{ name: string; address: string; lat: number; lng: number; radius: number; paste: string } | null>(null);
 
   const locs = useQuery({ queryKey: ['emp-locs', id], queryFn: async () => must(await supabase.from('employee_work_locations').select('work_location_id, is_primary, work_locations(name, radius_meters, is_active)').eq('employee_id', id)) as unknown as Ewl[] });
   const allLocs = useQuery({ queryKey: ['locations-active'], queryFn: async () => must(await supabase.from('work_locations').select('id, name').eq('is_active', true).order('name')) as { id: string; name: string }[] });
@@ -55,6 +57,15 @@ export default function EmployeeDetail() {
       must(await supabase.from('employee_work_locations').update({ is_primary: false }).eq('employee_id', id));
       must(await supabase.from('employee_work_locations').update({ is_primary: true }).eq('employee_id', id).eq('work_location_id', lid));
     }, onSuccess: ok('Primary location changed'), onError: bad,
+  });
+  const createLoc = useMutation({
+    mutationFn: async () => {
+      const n = newLoc!;
+      const loc = must(await supabase.from('work_locations').insert({ name: n.name.trim(), address: n.address.trim() || null, latitude: n.lat, longitude: n.lng, radius_meters: n.radius, is_active: true }).select('id').single()) as { id: string };
+      must(await supabase.from('employee_work_locations').insert({ employee_id: id, work_location_id: loc.id, is_primary: !(locs.data?.length) }));
+    },
+    onSuccess: () => { setNewLoc(null); ok('Location created and registered')(); },
+    onError: bad,
   });
   const saveLeave = useMutation({ mutationFn: async () => must(await supabase.from('leave_balances').upsert({ employee_id: id, year, leave_type_code: 'annual', entitled_days: leave }, { onConflict: 'employee_id,year,leave_type_code' })), onSuccess: () => { setLeave(null); ok('Leave balance saved')(); }, onError: bad });
   const setExempt = useMutation({ mutationFn: async (on: boolean) => must(await supabase.from('employee_security_exemptions').upsert({ employee_id: id, allow_mock_location: on, note: on ? 'Set from CMS' : null }, { onConflict: 'employee_id' })), onSuccess: ok('Security setting saved'), onError: bad });
@@ -121,17 +132,18 @@ export default function EmployeeDetail() {
         </Box>
 
         <Box title="Work locations">
-          {(locs.data ?? []).length === 0 && <p className="m-0 mb-2 text-[13px] text-muted">None assigned · may use any active location.</p>}
+          {(locs.data ?? []).length === 0 && <p className="m-0 mb-2 text-[13px] text-warn-strong">No locations yet · this person can't clock in until you add one.</p>}
           {(locs.data ?? []).map((l) => (
             <div key={l.work_location_id} className="flex items-center gap-2 border-b border-line-soft py-2 text-sm last:border-0">
-              <span className="flex-1">{l.work_locations?.name}{l.work_locations && !l.work_locations.is_active && <span className="text-xs text-subtle"> (inactive)</span>}</span>
+              <span className="flex-1">{l.work_locations?.name}<span className="text-xs text-subtle"> · {l.work_locations?.radius_meters} m{l.work_locations && !l.work_locations.is_active ? ' · inactive' : ''}</span></span>
               {l.is_primary ? <Chip tone="ok">Primary</Chip> : <Button size="sm" variant="ghost" onClick={() => locPrimary.mutate(l.work_location_id)}>Make primary</Button>}
               <Button size="sm" variant="ghost" className="text-bad" onClick={() => locRemove.mutate(l.work_location_id)}>Remove</Button>
             </div>
           ))}
+          <Button size="sm" variant="primary" className="mt-2 self-start" onClick={() => setNewLoc({ name: `Home – ${(e.full_name ?? '').split(' ')[0]}`, address: '', lat: -6.2, lng: 106.816666, radius: 200, paste: '' })}>New location for {(e.full_name ?? 'this person').split(' ')[0]}</Button>
           {available.length > 0 && (
             <div className="mt-2 flex gap-2">
-              <select value={addLoc} onChange={(x) => setAddLoc(x.target.value)} className={`${inputCls} h-9 flex-1`} aria-label="Location to add"><option value="">Add a location…</option>{available.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+              <select value={addLoc} onChange={(x) => setAddLoc(x.target.value)} className={`${inputCls} h-9 flex-1`} aria-label="Location to add"><option value="">Or add an existing location…</option>{available.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
               <Button size="sm" disabled={!addLoc || locAdd.isPending} onClick={() => locAdd.mutate()}>Add</Button>
             </div>
           )}
@@ -176,6 +188,25 @@ export default function EmployeeDetail() {
         <p className="m-0 text-[13px] text-muted">Shift 1 + Shift 2, Monday – Friday, following US DST. Choose the first workday it applies to.</p>
         <Field label="Effective from"><input type="date" value={sched ?? ''} onChange={(x) => setSched(x.target.value)} className={inputCls} /></Field>
         <Button variant="primary" disabled={!sched || saveSched.isPending} onClick={() => saveSched.mutate()}>Save schedule</Button>
+      </Drawer>
+      <Drawer open={!!newLoc} onClose={() => setNewLoc(null)} title={`New location for ${e.full_name ?? ''}`}>
+        {newLoc && (
+          <>
+            <p className="m-0 text-[13px] text-muted">For WFA: register the places this person works from (home, co-working…). Click the map or paste coordinates / a Google Maps link the employee sends you.</p>
+            <MapPicker lat={newLoc.lat} lng={newLoc.lng} radius={newLoc.radius} height={240} onPick={(lat, lng) => setNewLoc({ ...newLoc, lat, lng })} />
+            <div className="flex gap-2">
+              <input value={newLoc.paste} onChange={(x) => setNewLoc({ ...newLoc, paste: x.target.value })} placeholder="-6.699088, 106.840276 or a Google Maps link" aria-label="Paste coordinates" className={`${inputCls} flex-1`} />
+              <Button onClick={() => { const m = newLoc.paste.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/) ?? newLoc.paste.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/); if (m) setNewLoc({ ...newLoc, lat: Number(m[1]), lng: Number(m[2]), paste: '' }); else toast('No coordinates found in that text', 'bad'); }}>Use</Button>
+            </div>
+            <Field label="Name"><input value={newLoc.name} onChange={(x) => setNewLoc({ ...newLoc, name: x.target.value })} className={inputCls} /></Field>
+            <Field label="Address (optional)"><input value={newLoc.address} onChange={(x) => setNewLoc({ ...newLoc, address: x.target.value })} className={inputCls} /></Field>
+            <label className="flex flex-col gap-2 text-[13px] font-semibold">Radius · {newLoc.radius} m
+              <input type="range" min={50} max={1000} step={10} value={newLoc.radius} onChange={(x) => setNewLoc({ ...newLoc, radius: Number(x.target.value) })} className="accent-primary" />
+            </label>
+            <p className="m-0 text-xs text-subtle">{newLoc.lat.toFixed(6)}, {newLoc.lng.toFixed(6)}{!(locs.data?.length) ? ' · will be the primary location' : ''}</p>
+            <Button variant="primary" disabled={!newLoc.name.trim() || createLoc.isPending} onClick={() => createLoc.mutate()}>Create and register</Button>
+          </>
+        )}
       </Drawer>
       <Drawer open={leave != null} onClose={() => setLeave(null)} title={`Annual leave ${year}`}>
         <Field label="Entitled days"><input type="number" min={0} max={60} step={0.5} value={leave ?? 0} onChange={(x) => setLeave(Number(x.target.value))} className={inputCls} /></Field>
