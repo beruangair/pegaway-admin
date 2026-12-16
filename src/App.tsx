@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import Layout from './components/Layout';
 import { Loading } from './components/ui';
@@ -18,9 +18,19 @@ import Schedule from './pages/Schedule';
 import Announcements from './pages/Announcements';
 import Security from './pages/Security';
 import Settings from './pages/Settings';
+import { Privacy, Terms } from './pages/Legal';
 
 export default function App() {
   const { loading, session, role } = useAuth();
+  const path = useLocation().pathname;
+  if (path === '/privacy' || path === '/terms') {
+    return (
+      <Routes>
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+      </Routes>
+    );
+  }
   if (loading) return <Loading />;
   const isAdmin = !!session && (role === 'admin' || role === 'super_admin');
   if (!isAdmin) {
