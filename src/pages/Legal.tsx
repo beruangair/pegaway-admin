@@ -10,8 +10,8 @@ function Shell({ title, lang, setLang, children }: { title: string; lang: Lang; 
     <div className="min-h-full bg-page">
       <header className="bg-primary text-white">
         <div className="mx-auto flex max-w-[820px] flex-wrap items-center gap-3 px-6 py-5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-base font-extrabold text-primary">P</span>
-          <span className="flex-1 text-lg font-extrabold">Pegaway</span>
+          <img src="/brand/pegaway-landscape-white-tight.svg" alt="Pegaway" className="h-8 w-auto" />
+          <span className="flex-1" />
           <div role="group" aria-label="Language" className="flex rounded-xl bg-primary-raised p-1">
             {(['en', 'id'] as Lang[]).map((l) => (
               <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}

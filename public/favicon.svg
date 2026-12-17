@@ -1,1 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1D4ED8"/><text x="16" y="22" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="18" fill="#fff">P</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Pegaway app icon</title>
+  <defs>
+    <linearGradient id="pw-p" gradientUnits="userSpaceOnUse" x1="180" y1="420" x2="400" y2="100">
+      <stop offset="0" stop-color="#1E40AF"/><stop offset="1" stop-color="#3B6FF0"/>
+    </linearGradient>
+    <linearGradient id="pw-check" gradientUnits="userSpaceOnUse" x1="96" y1="318" x2="206" y2="410">
+      <stop offset="0" stop-color="#7DB4FF"/><stop offset="1" stop-color="#4F8BFF"/>
+    </linearGradient>
+    <linearGradient id="pw-dot" gradientUnits="userSpaceOnUse" x1="274" y1="180" x2="326" y2="232">
+      <stop offset="0" stop-color="#7DB4FF"/><stop offset="1" stop-color="#4F8BFF"/>
+    </linearGradient>
+    <linearGradient id="pw-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4C7DF5"/><stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="pw-way" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1D4ED8"/><stop offset="1" stop-color="#3B6FF0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="232" fill="url(#pw-tile)"/>
+  <g transform="translate(102.4 102.4) scale(1.6)">
+  <path d="M206 410V112h92a94 94 0 0 1 0 188h-92" fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M96 318l110 92" fill="none" stroke="#BFD6FF" stroke-width="64" stroke-linecap="round"/>
+  <circle cx="300" cy="206" r="26" fill="#BFD6FF"/>
+  </g>
+</svg>

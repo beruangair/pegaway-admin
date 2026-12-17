@@ -42,9 +42,9 @@ export default function Layout() {
   return (
     <div className="flex min-h-full flex-wrap bg-page">
       <nav aria-label="Main menu" className="flex w-full flex-col border-r border-line bg-white md:sticky md:top-0 md:h-screen md:w-[248px] md:flex-none">
-        <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-base font-extrabold text-white">P</span>
-          <div className="flex flex-col"><span className="text-[15px] font-extrabold">Pegaway</span><span className="text-[11px] text-subtle">Admin · Valeris Studio</span></div>
+        <div className="flex flex-col gap-1 px-5 pt-5 pb-4">
+          <img src="/brand/pegaway-landscape-tight.svg" alt="Pegaway" className="h-8 w-auto self-start" />
+          <span className="pl-1 text-[11px] text-subtle">Admin · Valeris Studio</span>
         </div>
         <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3">
           <Group label="Overview" />

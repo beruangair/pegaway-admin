@@ -24,7 +24,7 @@ export default function Login() {
   return (
     <div className="flex min-h-full flex-wrap bg-page">
       <section className="flex flex-[1_1_480px] flex-col justify-between gap-10 bg-primary p-14 text-white">
-        <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-xl font-extrabold text-primary">P</span><span className="text-xl font-extrabold">Pegaway Admin</span></div>
+        <div className="flex items-center gap-3"><img src="/brand/pegaway-landscape-white-tight.svg" alt="Pegaway" className="h-11 w-auto" /><span className="rounded-full bg-primary-raised px-2.5 py-1 text-xs font-bold">Admin</span></div>
         <div className="max-w-[440px]">
           <h1 className="m-0 text-[40px] leading-tight font-extrabold">Attendance, approvals and people in one place.</h1>
           <p className="mt-4 text-base leading-relaxed text-primary-soft">For admins and HR at Valeris Studio. Employees use the Pegaway Android app.</p>
@@ -33,6 +33,7 @@ export default function Login() {
       </section>
       <section className="flex flex-[1_1_480px] items-center justify-center px-6 py-12">
         <form onSubmit={submit} className="flex w-full max-w-[400px] flex-col gap-4 rounded-[20px] border border-line bg-white p-8">
+          <img src="/brand/pegaway-icon.svg" alt="" className="h-12 w-12" />
           <div><h2 className="m-0 text-2xl font-extrabold">Sign in</h2><p className="mt-1.5 mb-0 text-sm text-muted">Admin and HR accounts only.</p></div>
           <Field label="Email"><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} /></Field>
           <Field label="Password"><input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} /></Field>
