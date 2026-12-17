@@ -23,8 +23,8 @@ export default function Login() {
 
   return (
     <div className="flex min-h-full flex-wrap bg-page">
-      <section className="flex flex-[1_1_480px] flex-col justify-between gap-10 bg-primary p-14 text-white">
-        <div className="flex items-center gap-3"><img src="/brand/pegaway-landscape-white-tight.svg" alt="Pegaway" className="h-11 w-auto" /><span className="rounded-full bg-primary-raised px-2.5 py-1 text-xs font-bold">Admin</span></div>
+      <section className="flex flex-[1_1_480px] flex-col justify-between gap-10 bg-brand-surface p-14 text-white">
+        <div className="flex items-center gap-3"><img src="/brand/pegaway-landscape-white-tight.svg" alt="Pegaway" className="h-11 w-auto" /><span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold">Admin</span></div>
         <div className="max-w-[440px]">
           <h1 className="m-0 text-[40px] leading-tight font-extrabold">Attendance, approvals and people in one place.</h1>
           <p className="mt-4 text-base leading-relaxed text-primary-soft">For admins and HR at Valeris Studio. Employees use the Pegaway Android app.</p>
