@@ -63,8 +63,8 @@ export default function Dashboard() {
       <PageHeader title="Dashboard" sub={`${fmtDate(today)} · all times WIB`} actions={<Link to="/attendance" className="inline-flex h-10 items-center rounded-xl border border-input bg-white px-4 text-sm font-bold text-ink">Open daily attendance</Link>} />
 
       {first && (
-        <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-white">
-          <span className="rounded-full bg-primary-raised px-2.5 py-1 text-xs font-bold">Now {fmtTime(now.toISOString())} · {shiftNow}</span>
+        <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-surface px-5 py-4 text-white">
+          <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold">Now {fmtTime(now.toISOString())} · {shiftNow}</span>
           <span className="text-sm font-semibold">Shift 1 {fmtTime(first.shift1_start)} – {fmtTime(first.shift1_end)}</span>
           <span className="text-primary-soft">·</span>
           <span className="text-sm font-semibold">Shift 2 {fmtTime(first.shift2_start)} – {fmtTime(addMinutes(first.shift2_start, 240))}</span>

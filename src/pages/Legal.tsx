@@ -8,11 +8,11 @@ const CONTACT = 'pesan.arif@gmail.com';
 function Shell({ title, lang, setLang, children }: { title: string; lang: Lang; setLang: (l: Lang) => void; children: ReactNode }) {
   return (
     <div className="min-h-full bg-page">
-      <header className="bg-primary text-white">
+      <header className="bg-brand-surface text-white">
         <div className="mx-auto flex max-w-[820px] flex-wrap items-center gap-3 px-6 py-5">
           <img src="/brand/pegaway-landscape-white-tight.svg" alt="Pegaway" className="h-8 w-auto" />
           <span className="flex-1" />
-          <div role="group" aria-label="Language" className="flex rounded-xl bg-primary-raised p-1">
+          <div role="group" aria-label="Language" className="flex rounded-xl bg-white/15 p-1">
             {(['en', 'id'] as Lang[]).map((l) => (
               <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}
                 className={`h-8 rounded-lg border-0 px-3 text-[13px] font-bold ${lang === l ? 'bg-white text-primary' : 'bg-transparent text-white'}`}>{l === 'en' ? 'English' : 'Indonesia'}</button>

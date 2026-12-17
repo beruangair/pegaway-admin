@@ -5,9 +5,10 @@
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --color-primary: #1D4ED8;
   --color-primary-dark: #1E40AF;
-  --color-primary-tint: #EFF4FF;
-  --color-primary-soft: #DBE7FF;
-  --color-primary-raised: #3B6FF0;
+  --color-primary-tint: #F2F6FF;
+  --color-primary-soft: #E3EDFF;
+  --color-primary-raised: #4C7DF5;
+  --color-accent: #7DB4FF;
   --color-ink: #0F172A;
   --color-muted: #475569;
   --color-subtle: #64748B;
@@ -22,6 +23,18 @@
   --color-warn-bg: #FEF3C7;
   --color-bad: #B91C1C;
   --color-bad-bg: #FEF2F2;
+}
+
+/* Brand gradients, taken from the Pegaway logo tile.
+   bg-brand: buttons and small tiles (light top-left -> primary bottom-right, same as the logo).
+   bg-brand-surface: large areas with text (primary on the left where text starts -> light on the right),
+   so white text keeps good contrast. Text, icons, links and borders stay solid primary. */
+@utility bg-brand {
+  background-image: linear-gradient(135deg, #4C7DF5 0%, #1D4ED8 100%);
+}
+@utility bg-brand-surface {
+  background-color: #1D4ED8;
+  background-image: linear-gradient(115deg, #1D4ED8 0%, #2F60E6 55%, #4C7DF5 100%);
 }
 
 @layer base {
@@ -39,5 +52,5 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .t tbody tr:last-child td, .t tbody tr:last-child th { border-bottom: 0; }
 .t tbody tr.clickable { cursor: pointer; }
 .t tbody tr.clickable:hover td, .t tbody tr.clickable:hover th { background: #F8FAFC; }
-.t tbody tr.selected td, .t tbody tr.selected th { background: #F5F8FF; }
+.t tbody tr.selected td, .t tbody tr.selected th { background: var(--color-primary-tint); }
 .num { font-variant-numeric: tabular-nums; }

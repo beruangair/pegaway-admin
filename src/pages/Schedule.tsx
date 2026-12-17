@@ -67,14 +67,14 @@ export default function Schedule() {
   return (
     <>
       <PageHeader title="Shifts & holidays" sub="Shift times follow US Daylight Saving Time (America/Chicago) and are shown in WIB" />
-      <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-white">
+      <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-surface px-5 py-4 text-white">
         <div className="flex min-w-[260px] flex-1 flex-col gap-0.5">
           <span className="text-xs font-bold tracking-[.05em] text-primary-soft">CURRENT SEASON</span>
           <span className="text-xl font-extrabold">{s.isDst ? 'US Daylight Saving Time' : 'US Standard Time'}</span>
           <span className="text-[13px] text-primary-soft">Since {fmtDate(s.since)} · {s.isDst ? 'DST ends' : 'DST resumes'} {fmtDate(s.next)}</span>
         </div>
-        <span className="rounded-xl bg-primary-raised px-3 py-2 text-sm font-bold">Shift 1 {now(s1)}</span>
-        <span className="rounded-xl bg-primary-raised px-3 py-2 text-sm font-bold">Shift 2 {now(s2)}</span>
+        <span className="rounded-xl bg-white/15 px-3 py-2 text-sm font-bold">Shift 1 {now(s1)}</span>
+        <span className="rounded-xl bg-white/15 px-3 py-2 text-sm font-bold">Shift 2 {now(s2)}</span>
       </section>
 
       <div className="flex flex-wrap items-start gap-5">

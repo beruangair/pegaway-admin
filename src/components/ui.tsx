@@ -19,7 +19,7 @@ export function Button({ variant = 'outline', size = 'md', className = '', ...re
   const base = 'inline-flex items-center justify-center gap-2 rounded-xl font-bold transition-colors';
   const sz = size === 'sm' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm';
   const v = {
-    primary: 'bg-primary text-white hover:bg-primary-dark border-0',
+    primary: 'bg-primary bg-brand text-white hover:bg-none hover:bg-primary-dark border-0',
     outline: 'bg-white text-ink border border-input hover:bg-[#F8FAFC]',
     danger: 'bg-white text-bad border border-[#FECACA] hover:bg-bad-bg',
     ghost: 'bg-transparent text-primary border-0 hover:bg-primary-tint',
