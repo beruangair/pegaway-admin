@@ -7,6 +7,8 @@ import { initials, todayWib, addDays } from '../lib/format';
 import { supabase, must } from '../lib/supabase';
 import { currentShift, pairShifts, type ShiftRow } from '../lib/shiftNow';
 import { ToastHost } from './ui';
+import Topbar from './Topbar';
+import { CrumbProvider } from '../lib/crumbs';
 
 const I: Record<string, string> = {
   dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
@@ -192,6 +194,7 @@ export default function Layout() {
   const flyGroup = fly ? (tree[0].items.find((e) => isGroup(e) && e.key === fly.key) as Group | undefined) : undefined;
 
   return (
+    <CrumbProvider>
     <div className="flex min-h-full flex-wrap bg-page">
       <nav aria-label="Main menu" className={`relative z-20 flex w-full flex-col border-r border-line bg-white md:sticky md:top-0 md:h-screen md:flex-none ${collapsed ? 'md:w-[76px]' : 'md:w-[248px]'}`}>
         {collapsed ? (
@@ -316,10 +319,12 @@ export default function Layout() {
 
       <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-8 pt-7 pb-10">
         <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-5">
+          <Topbar />
           <Outlet />
         </div>
       </main>
       <ToastHost />
     </div>
+    </CrumbProvider>
   );
 }

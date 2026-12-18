@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { fmtDate, fmtDateTime, fmtDuration, fmtTime } from '../lib/format';
 import { Button, Card, Chip, ErrorBox, Field, Loading, PageHeader, StorageImage, textareaCls, toast } from '../components/ui';
+import { useDetailCrumb } from '../lib/crumbs';
 
 interface Summary {
   session_id: string; employee_id: string; business_date: string; status: string; clock_in_at: string | null; break_at: string | null; after_break_at: string | null; clock_out_at: string | null;
@@ -44,6 +45,8 @@ export default function AttendanceDetail() {
       return { s, prof: must(prof) as { full_name: string | null; employee_code: string | null }, evs: must(evs) as unknown as Ev[] };
     },
   });
+
+  useDetailCrumb(q.data ? `${q.data.prof.full_name ?? 'Employee'} · ${fmtDate(q.data.s.business_date, { year: false })}` : null);
 
   const review = useMutation({
     mutationFn: async (countShift2: boolean) => must(await supabase.rpc('admin_review_session', { p_session_id: sessionId, p_note: note ?? q.data?.s.review_note ?? '', p_count_shift2: countShift2 })),

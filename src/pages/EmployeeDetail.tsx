@@ -1,3 +1,4 @@
+import { useDetailCrumb } from '../lib/crumbs';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +25,7 @@ export default function EmployeeDetail() {
   const qc = useQueryClient();
   const emps = useEmployees();
   const e = emps.data?.find((x) => x.id === id);
+  useDetailCrumb(e ? e.full_name ?? 'Unnamed' : null);
   const year = Number(todayWib().slice(0, 4));
   const [edit, setEdit] = useState<{ full_name: string; phone: string; employee_code: string } | null>(null);
   const [pw, setPw] = useState<string | null>(null);
