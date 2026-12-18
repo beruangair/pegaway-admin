@@ -208,7 +208,7 @@ export default function Layout() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={collapsed ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6'} /></svg>
         </button>
 
-        <div className={`flex flex-1 flex-col gap-0.5 overflow-y-auto pb-3 ${collapsed ? 'items-center' : 'px-3'}`} onScroll={() => setTip(null)}>
+        <div className={`flex flex-1 flex-col gap-0.5 overflow-y-auto scroll-quiet pb-3 ${collapsed ? 'items-center' : 'px-3'}`} onScroll={() => setTip(null)}>
           {tree.map((sec) => (
             <div key={sec.label} className={`flex flex-col gap-0.5 ${collapsed ? 'items-center' : ''}`}>
               {collapsed

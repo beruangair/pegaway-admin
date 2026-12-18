@@ -59,3 +59,15 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   0% { transform: scale(1); opacity: .55; }
   80%, 100% { transform: scale(2.6); opacity: 0; }
 }
+
+/* Sidebar menu: a thin, quiet scrollbar that only shows on hover or focus. */
+@utility scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover, &:focus-within { scrollbar-color: #CBD5E1 transparent; }
+  &::-webkit-scrollbar { width: 6px; height: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-button { display: none; height: 0; }
+  &::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+  &:hover::-webkit-scrollbar-thumb, &:focus-within::-webkit-scrollbar-thumb { background: #CBD5E1; }
+}
