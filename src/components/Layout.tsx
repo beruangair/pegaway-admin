@@ -317,12 +317,16 @@ export default function Layout() {
         </div>
       )}
 
-      <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-8 pt-7 pb-10">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-5">
+      <div className="flex min-w-0 flex-[999_1_560px] flex-col">
+        <header className="sticky top-0 z-30 border-b border-line bg-white/[.88] px-8 py-2.5 backdrop-blur-[10px]">
           <Topbar />
-          <Outlet />
-        </div>
-      </main>
+        </header>
+        <main className="flex flex-col gap-5 px-8 pt-7 pb-10">
+          <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-5">
+            <Outlet />
+          </div>
+        </main>
+      </div>
       <ToastHost />
     </div>
     </CrumbProvider>

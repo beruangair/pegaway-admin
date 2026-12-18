@@ -53,12 +53,18 @@ function Clocks() {
   const zone = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', timeZoneName: 'short' }).formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? 'CST';
   const otherDay = f('Asia/Jakarta', day) !== f('America/Chicago', day);
   const weekday = f('America/Chicago', { weekday: 'short' });
+  const badge = 'flex h-5 items-center rounded-md px-[7px] text-[10px] font-extrabold tracking-[.06em]';
   return (
-    <div role="group" aria-label={`Time now: ${wib} WIB, ${us} ${zone}${otherDay ? ' ' + weekday : ''}`} className="flex items-center gap-[18px]">
-      <div className="flex items-baseline gap-1.5"><span className="num text-[15px] font-bold tracking-[-.01em]">{wib}</span><span className="text-[11px] font-semibold tracking-[.06em] text-subtle">WIB</span></div>
-      <div className="flex items-baseline gap-1.5">
-        <span className="num text-[15px] font-bold tracking-[-.01em]">{us}</span><span className="text-[11px] font-semibold tracking-[.06em] text-subtle">{zone}</span>
-        {otherDay && <span className="rounded-md bg-[#FFF7ED] px-1.5 py-0.5 text-[11px] font-semibold text-warn-strong">{weekday}</span>}
+    <div role="group" aria-label={`Time now: ${wib} WIB, ${us} ${zone}${otherDay ? ' ' + weekday : ''}`}
+      className="flex items-center gap-1 rounded-[14px] border border-[#E8EEF8] bg-page p-1">
+      <div className="flex h-8 items-center gap-2 rounded-[10px] bg-white pr-2.5 pl-1.5 shadow-[0_1px_2px_rgba(15,23,42,.06)]">
+        <span className={`${badge} bg-primary-soft text-primary`}>WIB</span>
+        <span className="num text-[15px] font-bold tracking-[-.01em] text-ink">{wib}</span>
+      </div>
+      <div className="flex h-8 items-center gap-2 rounded-[10px] pr-2.5 pl-1.5">
+        <span className={`${badge} bg-[#FFEDD5] text-warn-strong`}>{zone}</span>
+        <span className="num text-[15px] font-bold tracking-[-.01em] text-[#334155]">{us}</span>
+        {otherDay && <span className="text-[11px] font-semibold text-warn-strong">{weekday}</span>}
       </div>
     </div>
   );
@@ -83,9 +89,9 @@ function Bell() {
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="dialog"
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full ${open ? 'bg-primary-soft text-primary' : 'text-[#334155] hover:bg-white'}`}>
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full ${open ? 'bg-primary-soft text-primary' : 'bg-page text-[#334155] hover:bg-line-soft'}`}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
-        {unread > 0 && <span className="absolute top-1 right-[3px] flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white shadow-[0_0_0_2px_#F4F6FB]">{unread > 99 ? '99+' : unread}</span>}
+        {unread > 0 && <span className="absolute top-1 right-[3px] flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white shadow-[0_0_0_2px_#FFFFFF]">{unread > 99 ? '99+' : unread}</span>}
       </button>
       {open && (
         <div role="dialog" aria-label="Notifications" className="absolute top-[52px] right-0 z-40 w-[380px] max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl border border-line bg-white shadow-[0_16px_40px_rgba(15,23,42,.16)] max-md:left-0 max-md:right-auto">
@@ -127,11 +133,11 @@ export default function Topbar() {
   if (match && /\/[^/]+\/[^/]+/.test(pathname)) crumbs.push({ label: detail ?? '…' });
 
   return (
-    <div className="relative z-30 flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <nav aria-label="Breadcrumb" className="min-w-0">
         <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-[13px]">
           <li className="flex items-center">
-            <Link to="/" aria-label="Dashboard" className="flex h-7 w-7 items-center justify-center rounded-lg text-subtle hover:bg-white hover:text-ink">
+            <Link to="/" aria-label="Dashboard" className="flex h-7 w-7 items-center justify-center rounded-lg text-subtle hover:bg-page hover:text-ink">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" /></svg>
             </Link>
           </li>
