@@ -54,3 +54,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .t tbody tr.clickable:hover td, .t tbody tr.clickable:hover th { background: #F8FAFC; }
 .t tbody tr.selected td, .t tbody tr.selected th { background: var(--color-primary-tint); }
 .num { font-variant-numeric: tabular-nums; }
+
+@keyframes pgw-pulse {
+  0% { transform: scale(1); opacity: .55; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
