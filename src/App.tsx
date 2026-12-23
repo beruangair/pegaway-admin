@@ -15,6 +15,7 @@ import Employees from './pages/Employees';
 import EmployeeDetail from './pages/EmployeeDetail';
 import Locations from './pages/Locations';
 import Schedule from './pages/Schedule';
+import Holidays from './pages/Holidays';
 import Announcements from './pages/Announcements';
 import Security from './pages/Security';
 import Settings from './pages/Settings';
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="employees/:id" element={<EmployeeDetail />} />
         <Route path="locations" element={<Locations />} />
         <Route path="schedule" element={<Schedule />} />
+        <Route path="holidays" element={<Holidays />} />
         <Route path="announcements" element={<Announcements />} />
         <Route path="security" element={<Security />} />
         <Route path="settings" element={<Settings />} />

@@ -116,8 +116,11 @@ export function workdaysLabel(days: number[]) {
 }
 
 export function hoursLabel(s: WorkSchedule) {
-  if (s.policy_type === 'split') return 'Shift 1 + Shift 2';
   const p = primaryShift(s);
+  if (s.policy_type === 'split') {
+    const p2 = s.shifts.find((x) => x.id === p?.paired_shift_id);
+    return p && p2 ? `${hm(p.start_time_standard)}–${hm(p.end_time_standard)} + ${hm(p2.start_time_standard)}–${hm(p2.end_time_standard)}` : 'Shift 1 + Shift 2';
+  }
   return p ? `${hm(p.start_time_standard)} – ${hm(p.end_time_standard)}` : '—';
 }
 
