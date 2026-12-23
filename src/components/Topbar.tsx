@@ -17,7 +17,7 @@ const CRUMBS: [RegExp, Crumb[]][] = [
   [/^\/employees\/[^/]+/, [{ label: 'People' }, { label: 'Employees', to: '/employees' }]],
   [/^\/employees/, [{ label: 'People' }, { label: 'Employees' }]],
   [/^\/locations/, [{ label: 'People' }, { label: 'Work locations' }]],
-  [/^\/schedule/, [{ label: 'People' }, { label: 'Shifts & holidays' }]],
+  [/^\/schedule/, [{ label: 'People' }, { label: 'Schedules & holidays' }]],
   [/^\/announcements/, [{ label: 'System' }, { label: 'Announcements' }]],
   [/^\/security/, [{ label: 'System' }, { label: 'Security' }]],
   [/^\/settings/, [{ label: 'System' }, { label: 'Settings' }]],

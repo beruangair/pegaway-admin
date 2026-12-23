@@ -147,7 +147,7 @@ export default function Layout() {
       { key: 'people', label: 'People', icon: I.people, children: [
         { to: '/employees', label: 'Employees', icon: I.employees },
         { to: '/locations', label: 'Work locations', icon: I.locations },
-        { to: '/schedule', label: 'Shifts & holidays', icon: I.schedule },
+        { to: '/schedule', label: 'Schedules & holidays', icon: I.schedule },
       ] },
     ] },
     { label: 'System', items: [

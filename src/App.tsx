@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useAuth } from './lib/auth';
+import { CMS_ROLES, useAuth } from './lib/auth';
 import Layout from './components/Layout';
 import { Loading } from './components/ui';
 import Login from './pages/Login';
@@ -32,7 +32,7 @@ export default function App() {
     );
   }
   if (loading) return <Loading />;
-  const isAdmin = !!session && (role === 'admin' || role === 'super_admin');
+  const isAdmin = !!session && !!role && CMS_ROLES.includes(role);
   if (!isAdmin) {
     return (
       <Routes>

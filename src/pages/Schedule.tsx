@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { fmtDate, todayWib } from '../lib/format';
 import { Button, Card, Drawer, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, toast } from '../components/ui';
+import WorkSchedules from '../components/WorkSchedules';
+import { useWorkSchedules, workdaysLabel } from '../lib/schedules';
 
 interface Shift { id: string; code: string; name: string; start_time_dst: string; end_time_dst: string; start_time_standard: string; end_time_standard: string; paired_shift_id: string | null; is_active: boolean }
 interface Holiday { holiday_date: string; name: string }
@@ -62,11 +64,23 @@ export default function Schedule() {
   const s1 = pair.find((x) => x.paired_shift_id);
   const s2 = pair.find((x) => x.id === s1?.paired_shift_id);
   const now = (x?: Shift) => x ? (s.isDst ? `${hm(x.start_time_dst)} – ${hm(x.end_time_dst)}` : `${hm(x.start_time_standard)} – ${hm(x.end_time_standard)}`) : '—';
-  const rules: [string, string][] = [['Workdays', 'Mon – Fri'], ['Clock In / After Break opens', '15 min early'], ['Clock In tolerance', '15 min'], ['Counted per shift', 'max 4h'], ['Overtime', 'after Clock Out · max 4h/day'], ['Workday closes', '15 min before next Shift 1']];
+  const split = useWorkSchedules().data?.find((x) => x.policy_type === 'split' && x.is_active);
+  const rules: [string, string][] = [
+    ['Workdays', split ? workdaysLabel(split.workdays) : 'Mon – Fri'],
+    ['Clock In opens', `${split?.clock_in_open_before_minutes ?? 15} min early`],
+    ['After Break opens', `${split?.after_break_open_before_minutes ?? 15} min early`],
+    ['Clock In tolerance', `${split?.late_tolerance_minutes ?? 15} min`],
+    ['Counted per shift', 'max 4h'],
+    ['Overtime', 'after Clock Out · max 4h/day'],
+    ['Workday closes', `${split?.clock_in_open_before_minutes ?? 15} min before next Shift 1`],
+  ];
 
   return (
     <>
-      <PageHeader title="Shifts & holidays" sub="Shift times follow US Daylight Saving Time (America/Chicago) and are shown in WIB" />
+      <PageHeader title="Schedules & holidays" sub="Work schedules, split-shift times and public holidays · all times WIB" />
+      <WorkSchedules />
+      <h2 className="m-0 mt-2 text-lg font-extrabold">Split shift (Shift 1 + Shift 2)</h2>
+      <p className="m-0 -mt-2 text-[13px] text-muted">Split-shift times follow US Daylight Saving Time (America/Chicago).</p>
       <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-surface px-5 py-4 text-white">
         <div className="flex min-w-[260px] flex-1 flex-col gap-0.5">
           <span className="text-xs font-bold tracking-[.05em] text-primary-soft">CURRENT SEASON</span>
@@ -92,9 +106,9 @@ export default function Schedule() {
           )}
         </Card>
         <Card className="min-w-0 flex-[1_1_320px] px-5 py-4">
-          <h2 className="m-0 mb-1.5 text-base font-bold">Attendance rules</h2>
+          <h2 className="m-0 mb-1.5 text-base font-bold">Split-shift rules</h2>
           {rules.map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-line-soft py-2 text-sm last:border-0"><span className="text-muted">{k}</span><span className="text-right font-semibold">{v}</span></div>)}
-          <p className="mt-2 mb-0 text-xs text-subtle">Fixed by the backend. Ask the developer to change them.</p>
+          <p className="mt-2 mb-0 text-xs text-subtle">Workdays and windows are edited in Work schedules above. Shift caps and overtime limits are set by the backend.</p>
         </Card>
       </div>
 

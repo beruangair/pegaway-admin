@@ -49,7 +49,8 @@ export default function Dashboard() {
   const onLeave = rows.filter((r) => r.day_status === 'on_leave').length;
   const c = counts.data;
   const pendingTotal = c ? c.manual + c.outside + c.overtime + c.leave + c.reimb : 0;
-  const first = rows[0];
+  // The banner describes the split shift, so pick a row that has a Shift 2.
+  const first = rows.find((r): r is typeof r & { shift2_start: string } => !!r.shift2_start);
   const now = new Date();
   const shiftNow = first
     ? now < new Date(first.shift1_start) ? 'Before Shift 1'

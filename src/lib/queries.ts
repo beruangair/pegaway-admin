@@ -44,7 +44,7 @@ export interface DailyRow {
   session_id: string | null;
   shift1_start: string;
   shift1_end: string;
-  shift2_start: string;
+  shift2_start: string | null;
   expected_clock_out_at: string;
   clock_in_at: string | null;
   break_at: string | null;
@@ -84,7 +84,7 @@ export const statusMeta: Record<string, { label: string; tone: 'ok' | 'warn' | '
 
 export function liveStatus(r: DailyRow): { label: string; tone: 'ok' | 'warn' | 'bad' | 'info' | 'mute' } {
   if (r.day_status === 'in_progress') {
-    if (r.break_at && !r.after_break_at) return { label: 'On break', tone: 'info' };
+    if (r.shift2_start && r.break_at && !r.after_break_at) return { label: 'On break', tone: 'info' };
     if (r.late_minutes > 0 && !r.break_at) return { label: `On duty · late ${r.late_minutes}m`, tone: 'warn' };
     return { label: 'On duty', tone: 'ok' };
   }
@@ -104,6 +104,8 @@ export function useEmployees() {
   });
 }
 export function roleLabel(role: string | null) {
+  if (role === 'owner') return 'Owner';
+  if (role === 'supervisor') return 'Supervisor';
   return role === 'super_admin' || role === 'admin' ? 'Admin' : 'Employee';
 }
 

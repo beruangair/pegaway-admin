@@ -38,7 +38,7 @@ export default function Settings() {
   });
 
   const all = emps.data ?? [];
-  const admins = all.filter((e) => roleLabel(e.role) === 'Admin');
+  const admins = all.filter((e) => ['Admin', 'Owner'].includes(roleLabel(e.role)));
   const name = (id: string | null) => all.find((e) => e.id === id)?.full_name ?? '—';
   const urlBad = (k: string) => (k.endsWith('_url') && vals[k] && !/^https:\/\//.test(vals[k]));
 

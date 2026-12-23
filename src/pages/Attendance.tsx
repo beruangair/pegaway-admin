@@ -43,11 +43,13 @@ export default function Attendance() {
       (r.worked_seconds / 3600).toFixed(2), (Number(r.overtime_seconds) / 3600).toFixed(2), r.late_minutes, r.location_name, r.is_manual ? 'yes' : '', r.has_outside ? 'yes' : '']),
   ]);
 
-  const first = all[0];
+  // Split-shift rows describe the header; single-session rows have no Shift 2.
+  const first = all.find((r) => r.shift2_start);
+  const hasSingle = all.some((r) => !r.shift2_start);
   return (
     <>
       <PageHeader title="Daily attendance"
-        sub={first ? `${fmtDate(date)} · Shift 1 ${fmtTime(first.shift1_start)}–${fmtTime(first.shift1_end)} · Shift 2 from ${fmtTime(first.shift2_start)} (WIB)` : fmtDate(date)}
+        sub={first ? `${fmtDate(date)} · Shift 1 ${fmtTime(first.shift1_start)}–${fmtTime(first.shift1_end)} · Shift 2 from ${fmtTime(first.shift2_start)} (WIB)${hasSingle ? ' · plus single-session schedules' : ''}` : `${fmtDate(date)} (WIB)`}
         actions={<Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button>} />
 
       <Card className="flex flex-wrap items-end gap-3 p-4">
@@ -85,8 +87,13 @@ export default function Attendance() {
                   return (
                     <tr key={r.employee_id} className={r.session_id ? 'clickable' : ''} onClick={() => r.session_id && nav(`/attendance/${r.session_id}`)}>
                       <th scope="row"><EmpCell name={r.full_name} code={r.employee_code} /></th>
-                      <td className="num">{fmtTime(r.clock_in_at)} → {fmtTime(r.break_at)}</td>
-                      <td className="num">{fmtTime(r.after_break_at)} → {fmtTime(r.clock_out_at)}</td>
+                      {r.shift2_start ? <>
+                        <td className="num">{fmtTime(r.clock_in_at)} → {fmtTime(r.break_at)}</td>
+                        <td className="num">{fmtTime(r.after_break_at)} → {fmtTime(r.clock_out_at)}</td>
+                      </> : <>
+                        <td className="num">{fmtTime(r.clock_in_at)} → {fmtTime(r.clock_out_at)}</td>
+                        <td className="text-xs text-subtle">Single session · {fmtTime(r.shift1_start)}–{fmtTime(r.shift1_end)}</td>
+                      </>}
                       <td className="num font-bold">{fmtDuration(r.worked_seconds)}</td>
                       <td className="num">{fmtDuration(Number(r.overtime_seconds))}</td>
                       <td>{r.day_status === 'on_leave' ? `Leave · ${r.leave_type ?? ''}` : r.is_manual ? 'Manual Clock In' : r.location_name ?? '—'}{r.has_outside ? ' · outside' : ''}</td>

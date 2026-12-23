@@ -8,6 +8,7 @@ import { adminUsers, roleLabel, useEmployees } from '../lib/queries';
 import { fmtDate, fmtDateTime, fmtDuration, initials, todayWib } from '../lib/format';
 import { Button, Card, Chip, Drawer, ErrorBox, Field, inputCls, Loading, toast } from '../components/ui';
 import MapPicker from '../components/MapPicker';
+import { breakLabel, hoursLabel, POLICY_LABEL, useAssignments, useWorkSchedules, workdaysLabel } from '../lib/schedules';
 
 interface Ewl { work_location_id: string; is_primary: boolean; work_locations: { name: string; radius_meters: number; is_active: boolean } | null }
 interface Monthly { employee_id: string; present: number; late: number; missing: number; leave_days: number; absent: number; worked_seconds: number; overtime_seconds: number; days_so_far: number }
@@ -29,7 +30,7 @@ export default function EmployeeDetail() {
   const year = Number(todayWib().slice(0, 4));
   const [edit, setEdit] = useState<{ full_name: string; phone: string; employee_code: string } | null>(null);
   const [pw, setPw] = useState<string | null>(null);
-  const [sched, setSched] = useState<string | null>(null);
+  const [sched, setSched] = useState<{ from: string; schedule: string } | null>(null);
   const [addLoc, setAddLoc] = useState('');
   const [leave, setLeave] = useState<number | null>(null);
   const [newLoc, setNewLoc] = useState<{ name: string; address: string; lat: number; lng: number; radius: number; paste: string } | null>(null);
@@ -41,16 +42,21 @@ export default function EmployeeDetail() {
   const sec = useQuery({ queryKey: ['emp-sec', id], queryFn: async () => (await supabase.from('attendance_security_logs').select('id', { count: 'exact', head: true }).eq('employee_id', id).gte('created_at', new Date(Date.now() - 30 * 86400_000).toISOString())).count ?? 0 });
   const month = useQuery({ queryKey: ['monthly', todayWib().slice(0, 7)], queryFn: async () => must(await supabase.rpc('admin_monthly_recap', { p_month: todayWib().slice(0, 7) + '-01' })) as Monthly[] });
   const m = month.data?.find((x) => x.employee_id === id);
+  const schedules = useWorkSchedules();
+  const assignments = useAssignments();
+  const assignment = assignments.data?.get(id);
+  const current = schedules.data?.find((x) => x.id === assignment?.schedule_version_id);
+  const activeSchedules = (schedules.data ?? []).filter((x) => x.is_active);
 
   useEffect(() => { setEdit(null); }, [id]);
-  const inv = () => { qc.invalidateQueries({ queryKey: ['employees'] }); qc.invalidateQueries({ queryKey: ['emp-locs', id] }); qc.invalidateQueries({ queryKey: ['emp-bal', id] }); qc.invalidateQueries({ queryKey: ['emp-exempt', id] }); qc.invalidateQueries({ queryKey: ['locations'] }); };
+  const inv = () => { qc.invalidateQueries({ queryKey: ['employees'] }); qc.invalidateQueries({ queryKey: ['schedule-assignments'] }); qc.invalidateQueries({ queryKey: ['emp-locs', id] }); qc.invalidateQueries({ queryKey: ['emp-bal', id] }); qc.invalidateQueries({ queryKey: ['emp-exempt', id] }); qc.invalidateQueries({ queryKey: ['locations'] }); };
   const ok = (msg: string) => () => { toast(msg); inv(); };
   const bad = (err: unknown) => toast(friendlyError(err), 'bad');
 
   const saveProfile = useMutation({ mutationFn: async (active?: boolean) => must(await supabase.rpc('admin_update_employee', { p_id: id, p_full_name: edit?.full_name ?? e!.full_name, p_phone: edit?.phone ?? e!.phone, p_employee_code: edit?.employee_code ?? e!.employee_code, p_is_active: active ?? e!.is_active })), onSuccess: () => { setEdit(null); toast('Saved'); inv(); }, onError: bad });
   const setRole = useMutation({ mutationFn: async (toAdmin: boolean) => must(await supabase.rpc(toAdmin ? 'promote_employee_to_admin' : 'demote_admin_to_employee', { p_user_id: id })), onSuccess: ok('Role updated'), onError: bad });
   const setPassword = useMutation({ mutationFn: async () => adminUsers({ action: 'set_password', user_id: id, password: pw }), onSuccess: () => { navigator.clipboard?.writeText(pw ?? ''); toast('Password set and copied'); setPw(null); }, onError: bad });
-  const saveSched = useMutation({ mutationFn: async () => must(await supabase.rpc('admin_set_employee_schedule', { p_employee_id: id, p_effective_from: sched })), onSuccess: () => { setSched(null); ok('Schedule saved')(); }, onError: bad });
+  const saveSched = useMutation({ mutationFn: async () => must(await supabase.rpc('admin_set_employee_schedule_v2', { p_employee_id: id, p_schedule_version_id: sched!.schedule, p_effective_from: sched!.from })), onSuccess: () => { setSched(null); ok('Schedule saved')(); }, onError: bad });
   const endSched = useMutation({ mutationFn: async () => must(await supabase.rpc('admin_end_employee_schedule', { p_employee_id: id, p_last_day: todayWib() })), onSuccess: ok('Schedule ended after today'), onError: bad });
   const locAdd = useMutation({ mutationFn: async () => must(await supabase.from('employee_work_locations').upsert({ employee_id: id, work_location_id: addLoc, is_primary: !(locs.data?.length) }, { onConflict: 'employee_id,work_location_id' })), onSuccess: () => { setAddLoc(''); ok('Location added')(); }, onError: bad });
   const locRemove = useMutation({ mutationFn: async (lid: string) => must(await supabase.from('employee_work_locations').delete().eq('employee_id', id).eq('work_location_id', lid)), onSuccess: ok('Location removed'), onError: bad });
@@ -125,10 +131,13 @@ export default function EmployeeDetail() {
             : <Button size="sm" disabled={setRole.isPending} onClick={() => confirm(`Make ${e.full_name} an admin?`) && setRole.mutate(true)}>Make admin</Button>)}
         </Box>
 
-        <Box title="Schedule" action={<Button size="sm" variant="ghost" onClick={() => setSched(todayWib())}>{e.has_schedule ? 'Change' : 'Set'}</Button>}>
+        <Box title="Schedule" action={<Button size="sm" variant="ghost" onClick={() => setSched({ from: todayWib(), schedule: current?.id ?? (activeSchedules.find((x) => x.policy_type === 'split') ?? activeSchedules[0])?.id ?? '' })}>{e.has_schedule ? 'Change' : 'Set'}</Button>}>
           {e.has_schedule ? <>
-            <Row k="Pattern" v="Split shift · Mon–Fri" />
-            <Row k="Effective from" v={fmtDate(e.schedule_from)} />
+            <Row k="Schedule" v={current?.name ?? '—'} />
+            <Row k="Type" v={current ? POLICY_LABEL[current.policy_type] ?? current.policy_type : '—'} />
+            <Row k="Hours" v={current ? `${hoursLabel(current)} · ${workdaysLabel(current.workdays)}` : '—'} />
+            {current?.policy_type === 'fixed' && <Row k="Break" v={breakLabel(current)} />}
+            <Row k="Effective from" v={fmtDate(assignment?.effective_from ?? e.schedule_from)} />
             <Button size="sm" variant="ghost" className="mt-2 self-start text-bad" disabled={endSched.isPending} onClick={() => confirm('End this schedule after today? No more workdays will be scheduled.') && endSched.mutate()}>End schedule after today</Button>
           </> : <p className="m-0 text-sm text-warn-strong">No schedule. This person has no workdays, so the app shows "Day off".</p>}
         </Box>
@@ -186,10 +195,22 @@ export default function EmployeeDetail() {
         <Field label="New password (min 8 characters)"><input value={pw ?? ''} onChange={(x) => setPw(x.target.value)} className={`${inputCls} font-mono`} /></Field>
         <Button variant="primary" disabled={(pw ?? '').length < 8 || setPassword.isPending} onClick={() => setPassword.mutate()}>Set password and copy</Button>
       </Drawer>
-      <Drawer open={sched != null} onClose={() => setSched(null)} title="Split-shift schedule">
-        <p className="m-0 text-[13px] text-muted">Shift 1 + Shift 2, Monday – Friday, following US DST. Choose the first workday it applies to.</p>
-        <Field label="Effective from"><input type="date" value={sched ?? ''} onChange={(x) => setSched(x.target.value)} className={inputCls} /></Field>
-        <Button variant="primary" disabled={!sched || saveSched.isPending} onClick={() => saveSched.mutate()}>Save schedule</Button>
+      <Drawer open={sched != null} onClose={() => setSched(null)} title={e.has_schedule ? 'Change schedule' : 'Set schedule'}>
+        {sched && (
+          <>
+            <p className="m-0 text-[13px] text-muted">Choose the work schedule and the first workday it applies to. Earlier days keep their old schedule.</p>
+            <Field label="Work schedule">
+              <select value={sched.schedule} onChange={(x) => setSched({ ...sched, schedule: x.target.value })} className={inputCls}>
+                {activeSchedules.map((x) => <option key={x.id} value={x.id}>{x.name} · {hoursLabel(x)} · {workdaysLabel(x.workdays)}</option>)}
+              </select>
+            </Field>
+            <Field label="Effective from"><input type="date" value={sched.from} onChange={(x) => setSched({ ...sched, from: x.target.value })} className={inputCls} /></Field>
+            {schedules.data?.find((x) => x.id === sched.schedule)?.policy_type === 'fixed' && (
+              <div className="rounded-xl bg-warn-bg p-3 text-xs leading-relaxed text-warn">Single-session schedules need the latest Pegaway app (with the "On duty" screen). Older app versions show no Clock Out button.</div>
+            )}
+            <Button variant="primary" disabled={!sched.schedule || !sched.from || saveSched.isPending} onClick={() => saveSched.mutate()}>Save schedule</Button>
+          </>
+        )}
       </Drawer>
       <Drawer open={!!newLoc} onClose={() => setNewLoc(null)} title={`New location for ${e.full_name ?? ''}`}>
         {newLoc && (

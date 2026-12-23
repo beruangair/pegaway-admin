@@ -42,7 +42,12 @@ export default function AttendanceDetail() {
         supabase.from('profiles').select('full_name, employee_code').eq('id', s.employee_id).single(),
         supabase.from('attendance_events').select('id, event_type, occurred_at, latitude, longitude, gps_accuracy_meters, selfie_path, request_id, work_locations(name, latitude, longitude, radius_meters)').eq('session_id', sessionId).order('occurred_at'),
       ]);
-      return { s, prof: must(prof) as { full_name: string | null; employee_code: string | null }, evs: must(evs) as unknown as Ev[] };
+      // Single-session schedules have a shift with no paired Shift 2.
+      const sess = must(await supabase.from('attendance_sessions').select('shift_id').eq('id', sessionId).single()) as { shift_id: string | null };
+      const shift = sess.shift_id
+        ? must(await supabase.from('shifts').select('paired_shift_id').eq('id', sess.shift_id).single()) as { paired_shift_id: string | null }
+        : null;
+      return { s, single: !!shift && !shift.paired_shift_id, prof: must(prof) as { full_name: string | null; employee_code: string | null }, evs: must(evs) as unknown as Ev[] };
     },
   });
 
@@ -61,11 +66,14 @@ export default function AttendanceDetail() {
 
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorBox error={friendlyError(q.error)} onRetry={() => q.refetch()} />;
-  const { s, prof, evs } = q.data;
+  const { s, single, prof, evs } = q.data;
   const cl = CLOSURE[s.closure] ?? { label: s.closure, tone: 'mute' as const };
   const missing = s.closure === 'missing_break' || s.closure === 'missing_clock_out';
   const byType = (t: string) => evs.find((e) => e.event_type === t);
-  const steps: { type: string; at: string | null; note: string; late?: string }[] = [
+  const steps: { type: string; at: string | null; note: string; late?: string }[] = single ? [
+    { type: 'clock_in', at: s.clock_in_at, note: s.clock_in_at && s.shift1_start && s.clock_in_at > s.shift1_start ? `Late · counted from ${fmtTime(s.clock_in_at)}` : `Counted from ${fmtTime(s.shift1_start)}` },
+    { type: 'clock_out', at: s.clock_out_at, note: s.clock_out_at ? `Counted ${fmtDuration(s.worked_seconds)}` : s.closure === 'missing_clock_out' ? `Not recorded · counted until ${fmtTime(s.shift1_end)}` : 'Not yet', late: s.clock_out_at && s.shift1_end && s.clock_out_at > s.shift1_end ? 'after scheduled time' : undefined },
+  ] : [
     { type: 'clock_in', at: s.clock_in_at, note: s.clock_in_at && s.shift1_start && s.clock_in_at > s.shift1_start ? `Late · counted from ${fmtTime(s.clock_in_at)}` : `Counted from ${fmtTime(s.shift1_start)}` },
     { type: 'break', at: s.break_at, note: s.break_at ? `Shift 1 counted ${fmtDuration(s.shift1_seconds)}` : s.closure === 'missing_break' ? `Not recorded · Shift 1 counted until ${fmtTime(s.shift1_end)}` : 'Not yet', late: s.break_late ? 'after Shift 1 ended' : undefined },
     { type: 'after_break', at: s.after_break_at, note: s.after_break_at ? `Clock Out scheduled ${fmtTime(s.expected_clock_out_at)}` : 'Not yet' },
@@ -77,7 +85,7 @@ export default function AttendanceDetail() {
     <>
       <Link to={`/attendance?date=${s.business_date}`} className="inline-flex items-center gap-1.5 text-[13px] font-bold">← Daily attendance</Link>
       <PageHeader title={`${prof.full_name ?? 'Employee'} · ${fmtDate(s.business_date)}`}
-        sub={`${prof.employee_code ?? ''}${prof.employee_code ? ' · ' : ''}Shift 1 ${fmtTime(s.shift1_start)}–${fmtTime(s.shift1_end)} · Shift 2 ${fmtTime(s.shift2_start)}–${fmtTime(s.expected_clock_out_at)} · workday closes ${fmtDateTime(s.workday_closes_at)}`}
+        sub={`${prof.employee_code ?? ''}${prof.employee_code ? ' · ' : ''}${single ? `Single session ${fmtTime(s.shift1_start)}–${fmtTime(s.shift1_end)}` : `Shift 1 ${fmtTime(s.shift1_start)}–${fmtTime(s.shift1_end)} · Shift 2 ${fmtTime(s.shift2_start)}–${fmtTime(s.expected_clock_out_at)}`} · workday closes ${fmtDateTime(s.workday_closes_at)}`}
         actions={<><Chip tone={cl.tone}>{cl.label}</Chip>{s.break_late && <Chip>Late Break</Chip>}{s.reviewed_at && <Chip tone="ok">Reviewed</Chip>}</>} />
 
       <div className="flex flex-wrap items-start gap-5">
@@ -106,7 +114,7 @@ export default function AttendanceDetail() {
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
           <Card className="px-5 py-4">
             <h2 className="m-0 mb-2.5 text-base font-bold">Counted time</h2>
-            {[['Shift 1', s.shift1_seconds], ['Shift 2', s.shift2_seconds], ['Overtime', s.overtime_seconds]].map(([k, v]) => (
+            {(single ? [['Regular (break deducted)', s.worked_seconds], ['Overtime', s.overtime_seconds]] : [['Shift 1', s.shift1_seconds], ['Shift 2', s.shift2_seconds], ['Overtime', s.overtime_seconds]]).map(([k, v]) => (
               <div key={k as string} className="flex justify-between py-2 text-sm"><span className="text-muted">{k}</span><span className="font-bold">{fmtDuration(Number(v))}</span></div>
             ))}
             <div className="mt-1 flex justify-between border-t border-line pt-2.5 text-[15px]"><span className="font-bold">Total</span><span className="font-extrabold">{fmtDuration(s.worked_seconds + Number(s.overtime_seconds))}</span></div>
