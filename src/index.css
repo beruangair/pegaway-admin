@@ -76,3 +76,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
     &:hover, &:focus-within { scrollbar-color: #CBD5E1 transparent; }
   }
 }
+
+/* Table cells set text-align above; let alignment utilities win inside tables. */
+.t th.text-right, .t td.text-right { text-align: right; }
+.t th.text-center, .t td.text-center { text-align: center; }
