@@ -43,13 +43,10 @@ export default function Attendance() {
       (r.worked_seconds / 3600).toFixed(2), (Number(r.overtime_seconds) / 3600).toFixed(2), r.late_minutes, r.location_name, r.is_manual ? 'yes' : '', r.has_outside ? 'yes' : '']),
   ]);
 
-  // Split-shift rows describe the header; single-session rows have no Shift 2.
-  const first = all.find((r) => r.shift2_start);
-  const hasSingle = all.some((r) => !r.shift2_start);
   return (
     <>
       <PageHeader title="Daily attendance"
-        sub={first ? `${fmtDate(date)} · Shift 1 ${fmtTime(first.shift1_start)}–${fmtTime(first.shift1_end)} · Shift 2 from ${fmtTime(first.shift2_start)} (WIB)${hasSingle ? ' · plus single-session schedules' : ''}` : `${fmtDate(date)} (WIB)`}
+        sub={`${fmtDate(date)} · all times WIB`}
         actions={<Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button>} />
 
       <Card className="flex flex-wrap items-end gap-3 p-4">
@@ -78,7 +75,7 @@ export default function Attendance() {
           <div className="overflow-x-auto">
             <table className="t min-w-[980px]">
               <thead><tr>
-                <th scope="col" style={{ width: '18%' }}>Employee</th><th scope="col" style={{ width: '13%' }}>Shift 1 · In → Break</th><th scope="col" style={{ width: '14%' }}>Shift 2 · After Break → Out</th>
+                <th scope="col" style={{ width: '18%' }}>Employee</th><th scope="col" style={{ width: '13%' }}>Clock In → Break / Out</th><th scope="col" style={{ width: '14%' }}>After Break → Out</th>
                 <th scope="col" style={{ width: '9%' }}>Counted</th><th scope="col" style={{ width: '8%' }}>Overtime</th><th scope="col" style={{ width: '16%' }}>Location</th><th scope="col" style={{ width: '16%' }}>Status</th><th scope="col" style={{ width: '6%' }}><span className="sr-only">Open</span></th>
               </tr></thead>
               <tbody>
@@ -107,7 +104,7 @@ export default function Attendance() {
           </div>
         )}
       </Card>
-      <p className="m-0 text-xs text-subtle">Counted = hours from the server: each shift counts at most 4h from shift start, even when Break or Clock Out happened later. Unfinished sessions close automatically when the next Clock In window opens.</p>
+      <p className="m-0 text-xs text-subtle">Counted = hours from the server, capped at each employee's scheduled hours (single-session schedules have the break deducted). Unfinished sessions close automatically when the next Clock In window opens.</p>
     </>
   );
 }

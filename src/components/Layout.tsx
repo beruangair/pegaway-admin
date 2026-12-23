@@ -5,7 +5,6 @@ import { useAuth } from '../lib/auth';
 import { usePendingCounts } from '../lib/queries';
 import { initials, todayWib, addDays } from '../lib/format';
 import { supabase, must } from '../lib/supabase';
-import { currentShift, pairShifts, type ShiftRow } from '../lib/shiftNow';
 import { ToastHost } from './ui';
 import Topbar from './Topbar';
 import { CrumbProvider } from '../lib/crumbs';
@@ -60,68 +59,6 @@ function useDesktop() {
     return () => m.removeEventListener('change', on);
   }, []);
   return ok;
-}
-
-function useNow(ms: number) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), ms);
-    return () => clearInterval(t);
-  }, [ms]);
-  return now;
-}
-
-function ShiftWidget({ collapsed, onHover }: { collapsed: boolean; onHover: (el: HTMLElement | null, text: string) => void }) {
-  const now = useNow(30_000);
-  const shifts = useQuery({
-    queryKey: ['shifts'],
-    queryFn: async () => must(await supabase.from('shifts').select('*').order('code')) as ShiftRow[],
-    staleTime: 5 * 60_000,
-  });
-  const from = todayWib();
-  const holidays = useQuery({
-    queryKey: ['holidays-near', from],
-    queryFn: async () => must(await supabase.from('public_holidays').select('holiday_date').gte('holiday_date', addDays(from, -1)).lte('holiday_date', addDays(from, 8))) as { holiday_date: string }[],
-    staleTime: 30 * 60_000,
-  });
-  const info = useMemo(() => {
-    const pair = pairShifts(shifts.data ?? []);
-    if (!pair) return null;
-    return currentShift(pair, new Set((holidays.data ?? []).map((h) => h.holiday_date)), now);
-  }, [shifts.data, holidays.data, now]);
-  if (!info) return null;
-
-  const title = `${info.live ? '' : 'Next · '}Shift ${info.index} · ${info.index === 1 ? 'Morning' : 'Night'}`;
-  const time = `${info.startLabel} – ${info.endLabel} WIB`;
-  const dot = (size: string) => (
-    <span className={`relative ${size} shrink-0`}>
-      {info.live && <span className="absolute inset-0 rounded-full bg-[#10B981] motion-safe:animate-[pgw-pulse_1.8s_ease-out_infinite]" />}
-      <span className={`absolute inset-0 rounded-full ${info.live ? 'bg-[#10B981]' : 'bg-[#94A3B8]'}`} />
-    </span>
-  );
-
-  if (collapsed) {
-    return (
-      <div className="my-2 flex justify-center">
-        <div role="img" aria-label={`${title}, ${time}, ${info.pct}% done`} tabIndex={0}
-          onMouseEnter={(e) => onHover(e.currentTarget, `${title} · ${time}`)} onMouseLeave={() => onHover(null, '')}
-          onFocus={(e) => onHover(e.currentTarget, `${title} · ${time}`)} onBlur={() => onHover(null, '')}
-          className="flex w-12 flex-col items-center gap-1.5 rounded-xl border border-line bg-[#F8FAFC] pt-2.5 pb-2">
-          <span className="flex items-center gap-1.5">{dot('h-[7px] w-[7px]')}<span className="text-[11px] font-extrabold">S{info.index}</span></span>
-          <span className="h-1 w-[30px] overflow-hidden rounded-full bg-line"><span className="block h-full bg-primary" style={{ width: `${info.pct}%` }} /></span>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div aria-label="Current shift" className="mx-3 mt-2 mb-3 flex flex-col gap-1.5 rounded-[14px] border border-line bg-[#F8FAFC] px-3.5 py-3">
-      <div className="flex items-center gap-2">{dot('h-2 w-2')}<span className="text-[13px] font-bold">{title}</span></div>
-      <div className="num text-xs text-muted">{time}</div>
-      <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Shift progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={info.pct}>
-        <div className="h-full rounded-full bg-primary" style={{ width: `${info.pct}%` }} />
-      </div>
-    </div>
-  );
 }
 
 export default function Layout() {
@@ -280,7 +217,6 @@ export default function Layout() {
           ))}
         </div>
 
-        <ShiftWidget collapsed={collapsed} onHover={hover} />
 
         {collapsed ? (
           <div className="flex flex-col items-center gap-2.5 border-t border-line py-3.5">

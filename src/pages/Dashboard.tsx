@@ -49,30 +49,11 @@ export default function Dashboard() {
   const onLeave = rows.filter((r) => r.day_status === 'on_leave').length;
   const c = counts.data;
   const pendingTotal = c ? c.manual + c.outside + c.overtime + c.leave + c.reimb : 0;
-  // The banner describes the split shift, so pick a row that has a Shift 2.
-  const first = rows.find((r): r is typeof r & { shift2_start: string } => !!r.shift2_start);
-  const now = new Date();
-  const shiftNow = first
-    ? now < new Date(first.shift1_start) ? 'Before Shift 1'
-      : now <= new Date(first.shift1_end) ? 'Shift 1 running'
-      : now < new Date(first.shift2_start) ? 'Break time'
-      : now <= new Date(first.expected_clock_out_at) ? 'Shift 2 running' : 'Day finished'
-    : null;
 
   return (
     <>
       <PageHeader title="Dashboard" sub={`${fmtDate(today)} · all times WIB`} actions={<Link to="/attendance" className="inline-flex h-10 items-center rounded-xl border border-input bg-white px-4 text-sm font-bold text-ink">Open daily attendance</Link>} />
 
-      {first && (
-        <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-surface px-5 py-4 text-white">
-          <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold">Now {fmtTime(now.toISOString())} · {shiftNow}</span>
-          <span className="text-sm font-semibold">Shift 1 {fmtTime(first.shift1_start)} – {fmtTime(first.shift1_end)}</span>
-          <span className="text-primary-soft">·</span>
-          <span className="text-sm font-semibold">Shift 2 {fmtTime(first.shift2_start)} – {fmtTime(addMinutes(first.shift2_start, 240))}</span>
-          <span className="flex-1" />
-          <span className="text-[13px] text-primary-soft">Clock In closes {fmtTime(addMinutes(first.shift1_start, 15))} · After Break opens {fmtTime(addMinutes(first.shift2_start, -15))}</span>
-        </section>
-      )}
 
       <section aria-label="Today in numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="On duty now" value={<>{onDuty}<span className="text-sm font-semibold text-subtle"> / {scheduled}</span></>} note="scheduled today" tone="ok" />
@@ -153,6 +134,3 @@ export default function Dashboard() {
   );
 }
 
-function addMinutes(ts: string, m: number) {
-  return new Date(new Date(ts).getTime() + m * 60_000).toISOString();
-}

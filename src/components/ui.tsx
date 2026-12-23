@@ -180,7 +180,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-[rgba(15,23,42,.35)]" onClick={onClose}>
-      <aside role="dialog" aria-label={title} className="flex h-full w-full max-w-[520px] flex-col gap-4 overflow-y-auto bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <aside role="dialog" aria-label={title} className="flex h-full w-full max-w-[520px] flex-col gap-4 overflow-y-auto bg-white p-6 shadow-xl *:shrink-0" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="m-0 text-lg font-bold">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>

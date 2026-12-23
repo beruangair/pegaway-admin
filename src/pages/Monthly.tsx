@@ -30,7 +30,7 @@ export default function Monthly() {
   const th = 'text-right';
   return (
     <>
-      <PageHeader title="Monthly recap" sub={`${monthLabel(month)} · ${sched} workdays (Mon–Fri, minus holidays) · ${soFar} so far · target 8h per workday`} actions={<Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button>} />
+      <PageHeader title="Monthly recap" sub={`${monthLabel(month)} · ${sched} scheduled workdays (minus holidays) · ${soFar} so far · target 8h per workday`} actions={<Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button>} />
       <Card className="flex flex-wrap items-end gap-3 p-4">
         <Field label="Month"><input type="month" value={month} max={todayWib().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} className={`${inputCls} h-10`} /></Field>
         <div className="flex-1" />

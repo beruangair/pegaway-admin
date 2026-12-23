@@ -129,7 +129,7 @@ export default function Approvals() {
               <>
                 <div className="rounded-xl bg-warn-bg p-3 text-xs leading-relaxed text-warn">
                   {sel.request_type === 'overtime' ? 'After approval the employee can tap Overtime In. Overtime stops at 4h per day.'
-                    : sel.request_type === 'manual_clock_in' ? 'After approval the employee taps "Complete Clock In" in the app. Shift 1 counts from that moment.'
+                    : sel.request_type === 'manual_clock_in' ? 'After approval the employee taps "Complete Clock In" in the app. Work time counts from that moment.'
                     : 'After approval the employee taps "Complete" in the app to record the action.'}
                 </div>
                 <Field label="Reason for the employee (required to reject)"><textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Please clock in on time tomorrow" className={textareaCls} /></Field>
