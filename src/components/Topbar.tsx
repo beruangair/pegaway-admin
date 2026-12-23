@@ -17,7 +17,8 @@ const CRUMBS: [RegExp, Crumb[]][] = [
   [/^\/employees\/[^/]+/, [{ label: 'People' }, { label: 'Employees', to: '/employees' }]],
   [/^\/employees/, [{ label: 'People' }, { label: 'Employees' }]],
   [/^\/locations/, [{ label: 'People' }, { label: 'Work locations' }]],
-  [/^\/schedule/, [{ label: 'People' }, { label: 'Shifts & holidays' }]],
+  [/^\/schedule/, [{ label: 'People' }, { label: 'Schedules' }]],
+  [/^\/holidays/, [{ label: 'People' }, { label: 'Holidays' }]],
   [/^\/announcements/, [{ label: 'System' }, { label: 'Announcements' }]],
   [/^\/security/, [{ label: 'System' }, { label: 'Security' }]],
   [/^\/settings/, [{ label: 'System' }, { label: 'Settings' }]],
@@ -45,26 +46,13 @@ function useMinuteClock() {
 
 function Clocks() {
   const now = useMinuteClock();
-  const f = (tz: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: tz, ...o }).format(now);
-  const hm = { hour: '2-digit', minute: '2-digit', hour12: false } as const;
-  const day = { year: 'numeric', month: '2-digit', day: '2-digit' } as const;
-  const wib = f('Asia/Jakarta', hm);
-  const us = f('America/Chicago', hm);
-  const zone = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', timeZoneName: 'short' }).formatToParts(now).find((p) => p.type === 'timeZoneName')?.value ?? 'CST';
-  const otherDay = f('Asia/Jakarta', day) !== f('America/Chicago', day);
-  const weekday = f('America/Chicago', { weekday: 'short' });
+  const wib = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
   const badge = 'flex h-5 items-center rounded-md px-[7px] text-[10px] font-extrabold tracking-[.06em]';
   return (
-    <div role="group" aria-label={`Time now: ${wib} WIB, ${us} ${zone}${otherDay ? ' ' + weekday : ''}`}
-      className="flex items-center gap-1 rounded-[14px] border border-[#E8EEF8] bg-page p-1">
+    <div role="group" aria-label={`Time now: ${wib} WIB`} className="flex items-center gap-1 rounded-[14px] border border-[#E8EEF8] bg-page p-1">
       <div className="flex h-8 items-center gap-2 rounded-[10px] bg-white pr-2.5 pl-1.5 shadow-[0_1px_2px_rgba(15,23,42,.06)]">
         <span className={`${badge} bg-primary-soft text-primary`}>WIB</span>
         <span className="num text-[15px] font-bold tracking-[-.01em] text-ink">{wib}</span>
-      </div>
-      <div className="flex h-8 items-center gap-2 rounded-[10px] pr-2.5 pl-1.5">
-        <span className={`${badge} bg-[#FFEDD5] text-warn-strong`}>{zone}</span>
-        <span className="num text-[15px] font-bold tracking-[-.01em] text-[#334155]">{us}</span>
-        {otherDay && <span className="text-[11px] font-semibold text-warn-strong">{weekday}</span>}
       </div>
     </div>
   );

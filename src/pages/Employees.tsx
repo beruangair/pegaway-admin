@@ -5,8 +5,9 @@ import { supabase, must, friendlyError } from '../lib/supabase';
 import { adminUsers, roleLabel, useEmployees } from '../lib/queries';
 import { csvDownload, fmtDateTime, todayWib } from '../lib/format';
 import { Button, Card, Chip, Drawer, EmpCell, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, SearchInput, Select, toast } from '../components/ui';
+import { scheduleSummary, useAssignments, useWorkSchedules } from '../lib/schedules';
 
-interface NewEmp { full_name: string; email: string; employee_code: string; phone: string; password: string; start: string; location: string; leave: number }
+interface NewEmp { full_name: string; email: string; employee_code: string; phone: string; password: string; start: string; location: string; leave: number; schedule: string }
 
 function nextMonday() {
   const d = new Date(todayWib() + 'T12:00:00Z');
@@ -29,12 +30,18 @@ export default function Employees() {
   const [form, setForm] = useState<NewEmp | null>(null);
   const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
 
+  const schedules = useWorkSchedules();
+  const assignments = useAssignments();
+  const activeSchedules = (schedules.data ?? []).filter((x) => x.is_active);
+  const scheduleName = (employeeId: string) => schedules.data?.find((x) => x.id === assignments.data?.get(employeeId)?.schedule_version_id)?.name;
+  const defaultSchedule = () => (activeSchedules.find((x) => x.policy_type === 'split') ?? activeSchedules[0])?.id ?? '';
+
   const locs = useQuery({ queryKey: ['locations-active'], queryFn: async () => must(await supabase.from('work_locations').select('id, name').eq('is_active', true).order('name')) as { id: string; name: string }[] });
 
   const rows = useMemo(() => (emps.data ?? []).filter((e) => {
     if (status === 'active' && !e.is_active) return false;
     if (status === 'inactive' && e.is_active) return false;
-    if (role === 'admin' && roleLabel(e.role) !== 'Admin') return false;
+    if (role === 'admin' && roleLabel(e.role) === 'Employee') return false;
     if (role === 'employee' && roleLabel(e.role) !== 'Employee') return false;
     return !q || `${e.full_name} ${e.email} ${e.employee_code}`.toLowerCase().includes(q.toLowerCase());
   }), [emps.data, q, role, status]);
@@ -44,7 +51,9 @@ export default function Employees() {
       const res = await adminUsers({ action: 'create', full_name: f.full_name, email: f.email, employee_code: f.employee_code, phone: f.phone, password: f.password });
       const id = res.user_id!;
       const warnings: string[] = res.warning ? [res.warning] : [];
-      const sch = await supabase.rpc('admin_set_employee_schedule', { p_employee_id: id, p_effective_from: f.start });
+      const sch = f.schedule
+        ? await supabase.rpc('admin_set_employee_schedule_v2', { p_employee_id: id, p_schedule_version_id: f.schedule, p_effective_from: f.start })
+        : await supabase.rpc('admin_set_employee_schedule', { p_employee_id: id, p_effective_from: f.start });
       if (sch.error) warnings.push('Schedule not set: ' + friendlyError(sch.error));
       if (f.location) {
         const l = await supabase.from('employee_work_locations').insert({ employee_id: id, work_location_id: f.location, is_primary: true });
@@ -57,6 +66,7 @@ export default function Employees() {
     },
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['employees'] });
+      qc.invalidateQueries({ queryKey: ['schedule-assignments'] });
       setForm(null);
       setCreated({ email: r.email, password: r.password });
       if (r.warnings.length) toast(r.warnings.join(' · '), 'bad'); else toast('Account created');
@@ -65,8 +75,8 @@ export default function Employees() {
   });
 
   const exportCsv = () => csvDownload('employees.csv', [
-    ['Name', 'ID', 'Email', 'Phone', 'Role', 'Active', 'Primary location', 'Schedule from', 'Last activity'],
-    ...rows.map((e) => [e.full_name, e.employee_code, e.email, e.phone, roleLabel(e.role), e.is_active ? 'yes' : 'no', e.primary_location, e.schedule_from, e.last_activity_at]),
+    ['Name', 'ID', 'Email', 'Phone', 'Role', 'Active', 'Primary location', 'Schedule', 'Schedule from', 'Last activity'],
+    ...rows.map((e) => [e.full_name, e.employee_code, e.email, e.phone, roleLabel(e.role), e.is_active ? 'yes' : 'no', e.primary_location, scheduleName(e.id) ?? '', e.schedule_from, e.last_activity_at]),
   ]);
   const active = (emps.data ?? []).filter((e) => e.is_active).length;
   const valid = form && form.full_name.trim() && /\S+@\S+\.\S+/.test(form.email) && form.password.length >= 8 && form.start;
@@ -74,7 +84,7 @@ export default function Employees() {
   return (
     <>
       <PageHeader title="Employees" sub={`${active} active · ${(emps.data?.length ?? 0) - active} inactive · accounts sign in to the app with email and password`}
-        actions={<><Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button><Button variant="primary" onClick={() => setForm({ full_name: '', email: '', employee_code: '', phone: '', password: genPassword(), start: nextMonday(), location: '', leave: 12 })}>Add employee</Button></>} />
+        actions={<><Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button><Button variant="primary" onClick={() => setForm({ full_name: '', email: '', employee_code: '', phone: '', password: genPassword(), start: nextMonday(), location: '', leave: 12, schedule: defaultSchedule() })}>Add employee</Button></>} />
       <Card className="flex flex-wrap items-end gap-3 p-4">
         <Select label="Role" value={role} onChange={setRole} options={[{ value: 'all', label: 'All roles' }, { value: 'employee', label: 'Employee' }, { value: 'admin', label: 'Admin' }]} />
         <Select label="Status" value={status} onChange={setStatus} options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }, { value: 'all', label: 'All' }]} />
@@ -91,8 +101,8 @@ export default function Employees() {
                   <tr key={e.id} className="clickable" onClick={() => nav(`/employees/${e.id}`)}>
                     <th scope="row"><EmpCell name={e.full_name} code={e.employee_code} /></th>
                     <td className="break-all">{e.email}</td>
-                    <td><Chip tone={roleLabel(e.role) === 'Admin' ? 'info' : 'mute'}>{roleLabel(e.role)}</Chip></td>
-                    <td>{e.has_schedule ? 'Shift 1 + 2' : <Chip tone="warn">No schedule</Chip>}</td>
+                    <td><Chip tone={roleLabel(e.role) === 'Employee' ? 'mute' : 'info'}>{roleLabel(e.role)}</Chip></td>
+                    <td>{e.has_schedule ? (scheduleName(e.id) ?? 'Scheduled') : <Chip tone="warn">No schedule</Chip>}</td>
                     <td>{e.primary_location ? <>{e.primary_location}{e.location_count > 1 && <span className="text-xs text-subtle"> +{e.location_count - 1}</span>}</> : <Chip tone="warn">No location</Chip>}</td>
                     <td><Chip tone={e.is_active ? 'ok' : 'mute'}>{e.is_active ? 'Active' : 'Inactive'}</Chip></td>
                     <td className="text-muted">{e.last_activity_at ? fmtDateTime(e.last_activity_at) : '—'}</td>
@@ -116,9 +126,10 @@ export default function Employees() {
               <Field label="Temporary password"><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={`${inputCls} font-mono`} /></Field>
               <Field label="First workday"><input type="date" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} className={inputCls} /></Field>
               <Field label="Primary location"><select value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={inputCls}><option value="">Add later on their page</option>{(locs.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
+              <Field label="Work schedule"><select value={form.schedule} onChange={(e) => setForm({ ...form, schedule: e.target.value })} className={inputCls}>{activeSchedules.map((x) => <option key={x.id} value={x.id}>{x.name} · {scheduleSummary(x)}</option>)}</select></Field>
               <Field label="Annual leave (days)"><input type="number" min={0} max={60} step={0.5} value={form.leave} onChange={(e) => setForm({ ...form, leave: Number(e.target.value) })} className={inputCls} /></Field>
             </div>
-            <p className="m-0 text-xs text-subtle">New accounts are employees with the split-shift schedule (Shift 1 + Shift 2, Mon–Fri). They can only clock in at their registered locations: pick one here or add their home on their page.</p>
+            <p className="m-0 text-xs text-subtle">New accounts are employees on the work schedule chosen above, starting on the first workday. They can only clock in at their registered locations: pick one here or add their home on their page.</p>
             <Button variant="primary" disabled={!valid || create.isPending} onClick={() => form && create.mutate(form)}>{create.isPending ? 'Creating…' : 'Create account'}</Button>
           </>
         )}

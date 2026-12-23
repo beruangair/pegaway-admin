@@ -5,7 +5,6 @@ import { useAuth } from '../lib/auth';
 import { usePendingCounts } from '../lib/queries';
 import { initials, todayWib, addDays } from '../lib/format';
 import { supabase, must } from '../lib/supabase';
-import { currentShift, pairShifts, type ShiftRow } from '../lib/shiftNow';
 import { ToastHost } from './ui';
 import Topbar from './Topbar';
 import { CrumbProvider } from '../lib/crumbs';
@@ -21,7 +20,8 @@ const I: Record<string, string> = {
   people: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
   employees: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10',
   locations: 'M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4zM8 2v16M16 6v16',
-  schedule: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20',
+  schedule: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+  holidays: 'M3 4h18v18H3zM16 2v4M8 2v4M3 10h18M12 13.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z',
   announcements: 'M3 11l18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6',
   security: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.8H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.8-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
@@ -61,68 +61,6 @@ function useDesktop() {
   return ok;
 }
 
-function useNow(ms: number) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), ms);
-    return () => clearInterval(t);
-  }, [ms]);
-  return now;
-}
-
-function ShiftWidget({ collapsed, onHover }: { collapsed: boolean; onHover: (el: HTMLElement | null, text: string) => void }) {
-  const now = useNow(30_000);
-  const shifts = useQuery({
-    queryKey: ['shifts'],
-    queryFn: async () => must(await supabase.from('shifts').select('*').order('code')) as ShiftRow[],
-    staleTime: 5 * 60_000,
-  });
-  const from = todayWib();
-  const holidays = useQuery({
-    queryKey: ['holidays-near', from],
-    queryFn: async () => must(await supabase.from('public_holidays').select('holiday_date').gte('holiday_date', addDays(from, -1)).lte('holiday_date', addDays(from, 8))) as { holiday_date: string }[],
-    staleTime: 30 * 60_000,
-  });
-  const info = useMemo(() => {
-    const pair = pairShifts(shifts.data ?? []);
-    if (!pair) return null;
-    return currentShift(pair, new Set((holidays.data ?? []).map((h) => h.holiday_date)), now);
-  }, [shifts.data, holidays.data, now]);
-  if (!info) return null;
-
-  const title = `${info.live ? '' : 'Next · '}Shift ${info.index} · ${info.index === 1 ? 'Morning' : 'Night'}`;
-  const time = `${info.startLabel} – ${info.endLabel} WIB`;
-  const dot = (size: string) => (
-    <span className={`relative ${size} shrink-0`}>
-      {info.live && <span className="absolute inset-0 rounded-full bg-[#10B981] motion-safe:animate-[pgw-pulse_1.8s_ease-out_infinite]" />}
-      <span className={`absolute inset-0 rounded-full ${info.live ? 'bg-[#10B981]' : 'bg-[#94A3B8]'}`} />
-    </span>
-  );
-
-  if (collapsed) {
-    return (
-      <div className="my-2 flex justify-center">
-        <div role="img" aria-label={`${title}, ${time}, ${info.pct}% done`} tabIndex={0}
-          onMouseEnter={(e) => onHover(e.currentTarget, `${title} · ${time}`)} onMouseLeave={() => onHover(null, '')}
-          onFocus={(e) => onHover(e.currentTarget, `${title} · ${time}`)} onBlur={() => onHover(null, '')}
-          className="flex w-12 flex-col items-center gap-1.5 rounded-xl border border-line bg-[#F8FAFC] pt-2.5 pb-2">
-          <span className="flex items-center gap-1.5">{dot('h-[7px] w-[7px]')}<span className="text-[11px] font-extrabold">S{info.index}</span></span>
-          <span className="h-1 w-[30px] overflow-hidden rounded-full bg-line"><span className="block h-full bg-primary" style={{ width: `${info.pct}%` }} /></span>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div aria-label="Current shift" className="mx-3 mt-2 mb-3 flex flex-col gap-1.5 rounded-[14px] border border-line bg-[#F8FAFC] px-3.5 py-3">
-      <div className="flex items-center gap-2">{dot('h-2 w-2')}<span className="text-[13px] font-bold">{title}</span></div>
-      <div className="num text-xs text-muted">{time}</div>
-      <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Shift progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={info.pct}>
-        <div className="h-full rounded-full bg-primary" style={{ width: `${info.pct}%` }} />
-      </div>
-    </div>
-  );
-}
-
 export default function Layout() {
   const { name, signOut } = useAuth();
   const { data: c } = usePendingCounts();
@@ -147,7 +85,8 @@ export default function Layout() {
       { key: 'people', label: 'People', icon: I.people, children: [
         { to: '/employees', label: 'Employees', icon: I.employees },
         { to: '/locations', label: 'Work locations', icon: I.locations },
-        { to: '/schedule', label: 'Shifts & holidays', icon: I.schedule },
+        { to: '/schedule', label: 'Schedules', icon: I.schedule },
+        { to: '/holidays', label: 'Holidays', icon: I.holidays },
       ] },
     ] },
     { label: 'System', items: [
@@ -278,7 +217,6 @@ export default function Layout() {
           ))}
         </div>
 
-        <ShiftWidget collapsed={collapsed} onHover={hover} />
 
         {collapsed ? (
           <div className="flex flex-col items-center gap-2.5 border-t border-line py-3.5">

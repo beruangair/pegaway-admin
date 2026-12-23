@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useAuth } from './lib/auth';
+import { CMS_ROLES, useAuth } from './lib/auth';
 import Layout from './components/Layout';
 import { Loading } from './components/ui';
 import Login from './pages/Login';
@@ -15,6 +15,7 @@ import Employees from './pages/Employees';
 import EmployeeDetail from './pages/EmployeeDetail';
 import Locations from './pages/Locations';
 import Schedule from './pages/Schedule';
+import Holidays from './pages/Holidays';
 import Announcements from './pages/Announcements';
 import Security from './pages/Security';
 import Settings from './pages/Settings';
@@ -32,7 +33,7 @@ export default function App() {
     );
   }
   if (loading) return <Loading />;
-  const isAdmin = !!session && (role === 'admin' || role === 'super_admin');
+  const isAdmin = !!session && !!role && CMS_ROLES.includes(role);
   if (!isAdmin) {
     return (
       <Routes>
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="employees/:id" element={<EmployeeDetail />} />
         <Route path="locations" element={<Locations />} />
         <Route path="schedule" element={<Schedule />} />
+        <Route path="holidays" element={<Holidays />} />
         <Route path="announcements" element={<Announcements />} />
         <Route path="security" element={<Security />} />
         <Route path="settings" element={<Settings />} />

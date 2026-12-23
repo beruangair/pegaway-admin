@@ -2,7 +2,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
-export type Role = 'super_admin' | 'admin' | 'employee';
+export type Role = 'super_admin' | 'owner' | 'admin' | 'supervisor' | 'employee';
+
+/** Roles that may sign in to the CMS. */
+export const CMS_ROLES: Role[] = ['super_admin', 'owner', 'admin'];
 
 interface AuthState {
   loading: boolean;
@@ -60,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return error.message.includes('Invalid') ? 'Wrong email or password.' : 'Could not sign in. Try again.';
     const id = await loadIdentity(data.user.id);
-    if (id.role !== 'admin' && id.role !== 'super_admin') {
+    if (!id.role || !CMS_ROLES.includes(id.role)) {
       await supabase.auth.signOut();
       return 'This is an employee account. Use the Pegaway app instead.';
     }
