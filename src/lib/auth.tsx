@@ -13,6 +13,8 @@ interface AuthState {
   role: Role | null;
   name: string | null;
   isSuperAdmin: boolean;
+  /** Owner of the organization (or the platform super admin): manages admins. */
+  canManageAdmins: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 }
@@ -75,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ loading, session, role, name, isSuperAdmin: role === 'super_admin', signIn, signOut }}>
+    <Ctx.Provider value={{ loading, session, role, name, isSuperAdmin: role === 'super_admin', canManageAdmins: role === 'super_admin' || role === 'owner', signIn, signOut }}>
       {children}
     </Ctx.Provider>
   );

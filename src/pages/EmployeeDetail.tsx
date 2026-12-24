@@ -22,7 +22,7 @@ function Box({ title, action, children }: { title: string; action?: ReactNode; c
 
 export default function EmployeeDetail() {
   const { id = '' } = useParams();
-  const { isSuperAdmin, session } = useAuth();
+  const { isSuperAdmin, canManageAdmins, session } = useAuth();
   const qc = useQueryClient();
   const emps = useEmployees();
   const e = emps.data?.find((x) => x.id === id);
@@ -82,7 +82,7 @@ export default function EmployeeDetail() {
   if (emps.error) return <ErrorBox error={friendlyError(emps.error)} />;
   if (!e) return <ErrorBox error="Employee not found." />;
   const isAdmin = roleLabel(e.role) === 'Admin';
-  const isOwner = e.role === 'super_admin';
+  const isOwner = e.role === 'super_admin' || e.role === 'owner';
   const self = session?.user.id === id;
   const available = (allLocs.data ?? []).filter((l) => !locs.data?.some((x) => x.work_location_id === l.id));
 
@@ -96,7 +96,7 @@ export default function EmployeeDetail() {
           <div className="mt-1.5 flex flex-wrap gap-2"><Chip tone={isAdmin ? 'info' : 'mute'}>{roleLabel(e.role)}</Chip>{e.employee_code && <Chip>{e.employee_code}</Chip>}<Chip tone={e.is_active ? 'ok' : 'mute'}>{e.is_active ? 'Active' : 'Inactive'}</Chip></div>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {(!isOwner || isSuperAdmin) && <Button onClick={() => setPw(Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[n % 56]).join(''))}>Set temporary password</Button>}
+          {(!isOwner || isSuperAdmin || self) && <Button onClick={() => setPw(Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[n % 56]).join(''))}>Set temporary password</Button>}
           {!self && !isOwner && (e.is_active
             ? <Button variant="danger" disabled={saveProfile.isPending} onClick={() => confirm(`Deactivate ${e.full_name}? They can no longer sign in to record attendance.`) && saveProfile.mutate(false)}>Deactivate</Button>
             : <Button variant="primary" disabled={saveProfile.isPending} onClick={() => saveProfile.mutate(true)}>Reactivate</Button>)}
@@ -126,7 +126,7 @@ export default function EmployeeDetail() {
         <Box title="Role & access">
           <Row k="Role" v={roleLabel(e.role)} />
           <p className="mt-2 mb-2 text-xs text-subtle">Only the owner account can make someone an Admin. Admins use this CMS; the app works for every role.</p>
-          {isSuperAdmin && !isOwner && !self && (isAdmin
+          {canManageAdmins && !isOwner && !self && (isAdmin
             ? <Button size="sm" variant="danger" disabled={setRole.isPending} onClick={() => confirm('Remove admin access?') && setRole.mutate(false)}>Remove admin access</Button>
             : <Button size="sm" disabled={setRole.isPending} onClick={() => confirm(`Make ${e.full_name} an admin?`) && setRole.mutate(true)}>Make admin</Button>)}
         </Box>

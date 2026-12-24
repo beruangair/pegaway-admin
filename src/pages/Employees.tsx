@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { adminUsers, roleLabel, useEmployees } from '../lib/queries';
+import { isFull, planLabel, useMyOrg } from '../lib/org';
 import { csvDownload, fmtDateTime, todayWib } from '../lib/format';
 import { Button, Card, Chip, Drawer, EmpCell, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, SearchInput, Select, toast } from '../components/ui';
 import { scheduleSummary, useAssignments, useWorkSchedules } from '../lib/schedules';
@@ -21,6 +22,7 @@ function genPassword() {
 }
 
 export default function Employees() {
+  const org = useMyOrg();
   const nav = useNavigate();
   const qc = useQueryClient();
   const emps = useEmployees();
@@ -66,6 +68,7 @@ export default function Employees() {
     },
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['employees'] });
+      qc.invalidateQueries({ queryKey: ['my-org'] });
       qc.invalidateQueries({ queryKey: ['schedule-assignments'] });
       setForm(null);
       setCreated({ email: r.email, password: r.password });
@@ -84,7 +87,13 @@ export default function Employees() {
   return (
     <>
       <PageHeader title="Employees" sub={`${active} active · ${(emps.data?.length ?? 0) - active} inactive · accounts sign in to the app with email and password`}
-        actions={<><Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button><Button variant="primary" onClick={() => setForm({ full_name: '', email: '', employee_code: '', phone: '', password: genPassword(), start: nextMonday(), location: '', leave: 12, schedule: defaultSchedule() })}>Add employee</Button></>} />
+        actions={<><Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button><Button variant="primary" disabled={isFull(org.data)} title={isFull(org.data) ? 'Employee limit of your plan reached' : undefined} onClick={() => setForm({ full_name: '', email: '', employee_code: '', phone: '', password: genPassword(), start: nextMonday(), location: '', leave: 12, schedule: defaultSchedule() })}>Add employee</Button></>} />
+      {org.data && org.data.max_employees != null && (
+        <div role={isFull(org.data) ? 'alert' : undefined} className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${isFull(org.data) ? 'border-warn/40 bg-warn-bg text-warn-strong' : 'border-line bg-white text-muted'}`}>
+          <span><b className="text-ink">{org.data.employees} of {org.data.max_employees}</b> employee account{org.data.max_employees === 1 ? '' : 's'} used · {planLabel(org.data)} (the owner is not counted)</span>
+          {isFull(org.data) && <span className="text-xs">Deactivate an employee or contact Pegaway to upgrade.</span>}
+        </div>
+      )}
       <Card className="flex flex-wrap items-end gap-3 p-4">
         <Select label="Role" value={role} onChange={setRole} options={[{ value: 'all', label: 'All roles' }, { value: 'employee', label: 'Employee' }, { value: 'admin', label: 'Admin' }]} />
         <Select label="Status" value={status} onChange={setStatus} options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }, { value: 'all', label: 'All' }]} />
