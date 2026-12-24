@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { roleLabel, useEmployees } from '../lib/queries';
 import { addDays, fmtDate, fmtDateTime, todayWib } from '../lib/format';
 import { usePeriod } from '../lib/recap';
+import LeaveTypes from '../components/LeaveTypes';
 import { Button, Card, Chip, Drawer, EmpCell, Empty, Field, inputCls, Loading, PageHeader, toast } from '../components/ui';
 
 interface Act { at: string; actor_id: string; action: string; subject_employee_id: string | null; subject: string }
@@ -32,7 +33,7 @@ export default function Settings() {
   const activity = useQuery({ queryKey: ['admin-activity'], queryFn: async () => must(await supabase.from('admin_activity').select('*').order('at', { ascending: false }).limit(50)) as Act[] });
 
   const saveSettings = useMutation({
-    mutationFn: async () => must(await supabase.from('app_settings').upsert(KEYS.map((k) => ({ key: k.key, value: (vals[k.key] ?? '').trim() })), { onConflict: 'key' })),
+    mutationFn: async () => must(await supabase.from('app_settings').upsert(KEYS.map((k) => ({ key: k.key, value: (vals[k.key] ?? '').trim() })), { onConflict: 'organization_id,key' })),
     onSuccess: () => { toast('Settings saved'); qc.invalidateQueries({ queryKey: ['app-settings'] }); },
     onError: (e) => toast(friendlyError(e), 'bad'),
   });
@@ -54,7 +55,7 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" sub="Admin accounts, app information and the admin activity log" />
+      <PageHeader title="Settings" sub="Payroll period, leave types, admin accounts, company details and the admin activity log" />
       <Card className="p-4">
         <h2 className="m-0 text-base font-bold">Payroll period</h2>
         <p className="mt-0.5 mb-3 text-xs text-subtle">The Payroll recap and Excel export follow this period. Many small businesses close on day 21 or 26.{canPayroll ? '' : ' Only the owner can change it.'}</p>
@@ -75,6 +76,7 @@ export default function Settings() {
           </div>
         )}
       </Card>
+      <LeaveTypes />
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 pt-4 pb-3">
           <div><h2 className="m-0 text-base font-bold">Admin accounts</h2><p className="mt-0.5 mb-0 text-xs text-subtle">Only the owner account can make an employee an admin. The owner shows as "Admin" everywhere.</p></div>
@@ -100,7 +102,7 @@ export default function Settings() {
       <div className="flex flex-wrap items-start gap-5">
         <Card className="flex min-w-0 flex-[1_1_420px] flex-col gap-3 p-5">
           <h2 className="m-0 text-base font-bold">App &amp; company</h2>
-          <p className="m-0 text-xs text-subtle">Shown in the app's About screen. Privacy policy is required before publishing to Google Play.</p>
+          <p className="m-0 text-xs text-subtle">Your company's details. The company name also appears on Excel exports.</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {KEYS.map((k) => (
               <Field key={k.key} label={k.label}>
