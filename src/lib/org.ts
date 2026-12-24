@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase, must } from './supabase';
 
-export interface MyOrg { id: string; name: string; plan: 'free' | 'paid'; max_employees: number | null; employees: number; is_founding: boolean }
+export interface MyOrg { id: string; name: string; plan: 'free' | 'paid'; max_employees: number | null; employees: number; is_founding: boolean; is_active: boolean }
 
 export function useMyOrg() {
   return useQuery({
