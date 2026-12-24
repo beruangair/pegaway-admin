@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { roleLabel, useEmployees } from '../lib/queries';
-import { fmtDateTime } from '../lib/format';
+import { addDays, fmtDate, fmtDateTime, todayWib } from '../lib/format';
+import { usePeriod } from '../lib/recap';
 import { Button, Card, Chip, Drawer, EmpCell, Empty, Field, inputCls, Loading, PageHeader, toast } from '../components/ui';
 
 interface Act { at: string; actor_id: string; action: string; subject_employee_id: string | null; subject: string }
@@ -16,7 +17,11 @@ const KEYS: { key: string; label: string; placeholder?: string }[] = [
 ];
 
 export default function Settings() {
-  const { isSuperAdmin } = useAuth();
+  const { isSuperAdmin, role } = useAuth();
+  const canPayroll = role === 'owner' || role === 'super_admin';
+  const period = usePeriod(todayWib());
+  const [startDay, setStartDay] = useState<number | null>(null);
+  useEffect(() => { if (period.data) setStartDay(period.data.start_day); }, [period.data]);
   const qc = useQueryClient();
   const emps = useEmployees();
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -29,6 +34,11 @@ export default function Settings() {
   const saveSettings = useMutation({
     mutationFn: async () => must(await supabase.from('app_settings').upsert(KEYS.map((k) => ({ key: k.key, value: (vals[k.key] ?? '').trim() })), { onConflict: 'key' })),
     onSuccess: () => { toast('Settings saved'); qc.invalidateQueries({ queryKey: ['app-settings'] }); },
+    onError: (e) => toast(friendlyError(e), 'bad'),
+  });
+  const savePeriod = useMutation({
+    mutationFn: async (d: number) => must(await supabase.rpc('admin_set_payroll_period_start_day', { p_day: d })),
+    onSuccess: () => { toast('Payroll period saved'); qc.invalidateQueries({ queryKey: ['payroll-period'] }); },
     onError: (e) => toast(friendlyError(e), 'bad'),
   });
   const setRole = useMutation({
@@ -45,6 +55,26 @@ export default function Settings() {
   return (
     <>
       <PageHeader title="Settings" sub="Admin accounts, app information and the admin activity log" />
+      <Card className="p-4">
+        <h2 className="m-0 text-base font-bold">Payroll period</h2>
+        <p className="mt-0.5 mb-3 text-xs text-subtle">The Payroll recap and Excel export follow this period. Many small businesses close on day 21 or 26.{canPayroll ? '' : ' Only the owner can change it.'}</p>
+        {period.isLoading || startDay == null ? <Loading /> : (
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label="Period starts on day">
+              <select value={startDay} disabled={!canPayroll} onChange={(e) => setStartDay(Number(e.target.value))} className={`${inputCls} h-10 w-40`}>
+                {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d === 1 ? '1 (calendar month)' : d}</option>)}
+              </select>
+            </Field>
+            <p className="m-0 pb-2.5 text-sm text-muted">{(() => {
+              const t = todayWib(); const y = Number(t.slice(0, 4)); const m = Number(t.slice(5, 7)); const day = Number(t.slice(8));
+              const st = new Date(Date.UTC(y, m - 1 - (day >= startDay ? 0 : 1), startDay)).toISOString().slice(0, 10);
+              const en = addDays(new Date(Date.UTC(Number(st.slice(0, 4)), Number(st.slice(5, 7)), startDay)).toISOString().slice(0, 10), -1);
+              return <>Current period: <b className="text-ink">{fmtDate(st, { weekday: false })} – {fmtDate(en, { weekday: false })}</b></>;
+            })()}</p>
+            {canPayroll && <Button variant="primary" disabled={savePeriod.isPending || startDay === period.data?.start_day} onClick={() => savePeriod.mutate(startDay)}>Save period</Button>}
+          </div>
+        )}
+      </Card>
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 pt-4 pb-3">
           <div><h2 className="m-0 text-base font-bold">Admin accounts</h2><p className="mt-0.5 mb-0 text-xs text-subtle">Only the owner account can make an employee an admin. The owner shows as "Admin" everywhere.</p></div>
