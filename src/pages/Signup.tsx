@@ -66,6 +66,7 @@ export default function Signup() {
             <Field label="Your name"><input required maxLength={80} value={f.name} onChange={set('name')} autoComplete="name" className={inputCls} /></Field>
             <Field label="Work email"><input type="email" required value={f.email} onChange={set('email')} autoComplete="email" className={inputCls} /></Field>
             <Field label="Password"><input type="password" required minLength={8} value={f.password} onChange={set('password')} autoComplete="new-password" className={inputCls} /></Field>
+            <p className="m-0 text-xs leading-relaxed text-subtle">By creating an account you agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms of use</a> and the <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>, including your company's responsibility for its employees' data.</p>
             <Button type="submit" variant="primary" disabled={busy} className="h-12 text-[15px]">{busy ? 'Creating…' : 'Create account'}</Button>
             {err && <p role="alert" className="m-0 rounded-xl bg-bad-bg p-3 text-[13px] text-bad">{err}</p>}
             <p className="m-0 text-center text-sm text-muted">Already have an account? <Link to="/" className="font-semibold">Sign in</Link></p>
