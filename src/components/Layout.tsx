@@ -63,8 +63,9 @@ function useDesktop() {
 }
 
 export default function Layout() {
-  const { name, signOut, isSuperAdmin } = useAuth();
+  const { name, signOut, isSuperAdmin, role } = useAuth();
   const { data: org } = useMyOrg();
+  const roleText = role === 'super_admin' ? (org?.is_founding ? 'Platform owner' : 'Super Admin') : role === 'owner' ? 'Owner' : 'Admin';
   const { data: c } = usePendingCounts();
   const { pathname } = useLocation();
   const desktop = useDesktop();
@@ -223,7 +224,7 @@ export default function Layout() {
 
         {collapsed ? (
           <div className="flex flex-col items-center gap-2.5 border-t border-line py-3.5">
-            <span role="img" aria-label={`${name ?? 'Admin'}, Admin`} className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-primary-tint text-[13px] font-bold text-primary">{initials(name)}</span>
+            <span role="img" aria-label={`${name ?? 'Admin'}, ${roleText}`} className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-primary-tint text-[13px] font-bold text-primary">{initials(name)}</span>
             <button type="button" aria-label="Sign out" onClick={signOut} className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-white text-muted hover:text-bad">
               <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" size={16} />
             </button>
@@ -231,7 +232,7 @@ export default function Layout() {
         ) : (
           <div className="flex items-center gap-2.5 border-t border-line px-4 py-3.5">
             <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-primary-tint text-[13px] font-bold text-primary">{initials(name)}</span>
-            <div className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[13px] font-bold">{name ?? 'Admin'}</span><span className="text-[11px] text-subtle">Admin</span></div>
+            <div className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[13px] font-bold">{name ?? 'Admin'}</span><span className="truncate text-[11px] text-subtle">{roleText}{org && !org.is_founding ? ` · ${org.name}` : ''}</span></div>
             <button type="button" aria-label="Sign out" onClick={signOut} className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-line bg-white text-muted hover:text-bad">
               <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" size={16} />
             </button>
