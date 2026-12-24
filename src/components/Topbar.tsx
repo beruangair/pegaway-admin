@@ -9,7 +9,7 @@ const CRUMBS: [RegExp, Crumb[]][] = [
   [/^\/$/, [{ label: 'Dashboard' }]],
   [/^\/attendance\/[^/]+/, [{ label: 'Attendance' }, { label: 'Daily attendance', to: '/attendance' }]],
   [/^\/attendance/, [{ label: 'Attendance' }, { label: 'Daily attendance' }]],
-  [/^\/monthly/, [{ label: 'Attendance' }, { label: 'Monthly recap' }]],
+  [/^\/monthly/, [{ label: 'Attendance' }, { label: 'Payroll recap' }]],
   [/^\/visits/, [{ label: 'Attendance' }, { label: 'Client visits' }]],
   [/^\/approvals/, [{ label: 'Approvals' }, { label: 'Requests' }]],
   [/^\/leave/, [{ label: 'Approvals' }, { label: 'Leave' }]],

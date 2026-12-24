@@ -17,7 +17,7 @@ export default function Holidays() {
   });
 
   const saveHol = useMutation({
-    mutationFn: async (h: Holiday) => must(await supabase.from('public_holidays').upsert({ holiday_date: h.holiday_date, name: h.name.trim() }, { onConflict: 'holiday_date' })),
+    mutationFn: async (h: Holiday) => must(await supabase.from('public_holidays').upsert({ holiday_date: h.holiday_date, name: h.name.trim() }, { onConflict: 'organization_id,holiday_date' })),
     onSuccess: () => { toast('Holiday saved'); setHol(null); qc.invalidateQueries({ queryKey: ['holidays'] }); },
     onError: (e) => toast(friendlyError(e), 'bad'),
   });

@@ -74,7 +74,7 @@ export default function Layout() {
       { to: '/', end: true, label: 'Dashboard', icon: I.dashboard },
       { key: 'attendance', label: 'Attendance', icon: I.attendance, children: [
         { to: '/attendance', label: 'Daily attendance', icon: I.attendance },
-        { to: '/monthly', label: 'Monthly recap', icon: I.monthly },
+        { to: '/monthly', label: 'Payroll recap', icon: I.monthly },
         { to: '/visits', label: 'Client visits', icon: I.visits },
       ] },
       { key: 'approvals', label: 'Approvals', icon: I.approvals, children: [
