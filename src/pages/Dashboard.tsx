@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { usePendingCounts, useDaily, liveStatus } from '../lib/queries';
 import { addDays, fmtDate, fmtDateTime, fmtDuration, fmtTime, todayWib } from '../lib/format';
+import GettingStarted from '../components/GettingStarted';
 import { Card, Chip, EmpCell, ErrorBox, Loading, PageHeader, Stat } from '../components/ui';
 
 interface ReviewRow { session_id: string; business_date: string; closure: string; worked_seconds: number; employee_id: string; profiles: { full_name: string | null } | null }
@@ -53,6 +54,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard" sub={`${fmtDate(today)} · all times WIB`} actions={<Link to="/attendance" className="inline-flex h-10 items-center rounded-xl border border-input bg-white px-4 text-sm font-bold text-ink">Open daily attendance</Link>} />
+      <GettingStarted />
 
 
       <section aria-label="Today in numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
