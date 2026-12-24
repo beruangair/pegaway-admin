@@ -3,6 +3,8 @@ import { CMS_ROLES, useAuth } from './lib/auth';
 import Layout from './components/Layout';
 import { Loading } from './components/ui';
 import Login from './pages/Login';
+import Signup from './pages/Signup';
+import Platform from './pages/Platform';
 import Dashboard from './pages/Dashboard';
 import Attendance from './pages/Attendance';
 import AttendanceDetail from './pages/AttendanceDetail';
@@ -37,6 +39,7 @@ export default function App() {
   if (!isAdmin) {
     return (
       <Routes>
+        <Route path="/signup" element={<Signup />} />
         <Route path="*" element={<Login />} />
       </Routes>
     );
@@ -60,6 +63,7 @@ export default function App() {
         <Route path="announcements" element={<Announcements />} />
         <Route path="security" element={<Security />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="platform" element={<Platform />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

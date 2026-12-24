@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useMyOrg } from '../lib/org';
 import { useAuth } from '../lib/auth';
 import { usePendingCounts } from '../lib/queries';
 import { initials, todayWib, addDays } from '../lib/format';
@@ -62,7 +63,8 @@ function useDesktop() {
 }
 
 export default function Layout() {
-  const { name, signOut } = useAuth();
+  const { name, signOut, isSuperAdmin } = useAuth();
+  const { data: org } = useMyOrg();
   const { data: c } = usePendingCounts();
   const { pathname } = useLocation();
   const desktop = useDesktop();
@@ -93,6 +95,7 @@ export default function Layout() {
       { to: '/announcements', label: 'Announcements', icon: I.announcements },
       { to: '/security', label: 'Security', icon: I.security },
       { to: '/settings', label: 'Settings', icon: I.settings },
+      ...(isSuperAdmin && org?.is_founding ? [{ to: '/platform', label: 'Platform', icon: I.people }] : []),
     ] },
   ];
 

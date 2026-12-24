@@ -18,7 +18,7 @@ const KEYS: { key: string; label: string; placeholder?: string }[] = [
 ];
 
 export default function Settings() {
-  const { isSuperAdmin, role } = useAuth();
+  const { canManageAdmins, role } = useAuth();
   const canPayroll = role === 'owner' || role === 'super_admin';
   const period = usePeriod(todayWib());
   const [startDay, setStartDay] = useState<number | null>(null);
@@ -79,8 +79,8 @@ export default function Settings() {
       <LeaveTypes />
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 pt-4 pb-3">
-          <div><h2 className="m-0 text-base font-bold">Admin accounts</h2><p className="mt-0.5 mb-0 text-xs text-subtle">Only the owner account can make an employee an admin. The owner shows as "Admin" everywhere.</p></div>
-          {isSuperAdmin && <Button variant="primary" onClick={() => setPromote('')}>Make an employee admin</Button>}
+          <div><h2 className="m-0 text-base font-bold">Admin accounts</h2><p className="mt-0.5 mb-0 text-xs text-subtle">Only the owner can make an employee an admin.</p></div>
+          {canManageAdmins && <Button variant="primary" onClick={() => setPromote('')}>Make an employee admin</Button>}
         </div>
         {emps.isLoading ? <Loading /> : (
           <table className="t">
@@ -89,9 +89,9 @@ export default function Settings() {
               {admins.map((a) => (
                 <tr key={a.id}>
                   <th scope="row"><Link to={`/employees/${a.id}`} className="text-ink"><EmpCell name={a.full_name} code={a.email} /></Link></th>
-                  <td><Chip tone="info">Admin</Chip></td>
-                  <td className="text-muted">{a.role === 'super_admin' ? 'Owner · manages admins · actions not logged' : 'Approvals, employees, content'}</td>
-                  <td>{isSuperAdmin && a.role !== 'super_admin' && <Button size="sm" variant="ghost" className="text-bad" disabled={setRole.isPending} onClick={() => confirm(`Remove admin access for ${a.full_name}?`) && setRole.mutate({ id: a.id, admin: false })}>Remove admin</Button>}</td>
+                  <td><Chip tone="info">{roleLabel(a.role)}</Chip></td>
+                  <td className="text-muted">{a.role === 'super_admin' ? 'Platform owner · manages admins · actions not logged' : a.role === 'owner' ? 'Owner · manages admins, payroll period' : 'Approvals, employees, content'}</td>
+                  <td>{canManageAdmins && a.role !== 'super_admin' && a.role !== 'owner' && <Button size="sm" variant="ghost" className="text-bad" disabled={setRole.isPending} onClick={() => confirm(`Remove admin access for ${a.full_name}?`) && setRole.mutate({ id: a.id, admin: false })}>Remove admin</Button>}</td>
                 </tr>
               ))}
             </tbody>
