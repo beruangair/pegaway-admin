@@ -136,6 +136,19 @@ export default function Layout() {
   const row = 'flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-sm';
   const flyGroup = fly ? (tree[0].items.find((e) => isGroup(e) && e.key === fly.key) as Group | undefined) : undefined;
 
+  if (org && org.is_active === false) {
+    return (
+      <div className="flex min-h-full items-center justify-center bg-page px-6">
+        <div role="alert" className="flex max-w-[440px] flex-col gap-3 rounded-[20px] border border-line bg-white p-8">
+          <img src="/brand/pegaway-icon.svg" alt="" className="h-12 w-12" />
+          <h1 className="m-0 text-2xl font-extrabold">{org.name} is deactivated</h1>
+          <p className="m-0 text-sm leading-relaxed text-muted">This company account is no longer active, so attendance data cannot be viewed and employees cannot record attendance. To reactivate it or to get an export of your data, contact Pegaway at <a href="mailto:pesan.arif@gmail.com">pesan.arif@gmail.com</a>.</p>
+          <button type="button" onClick={signOut} className="mt-2 h-11 rounded-xl border border-input bg-white text-sm font-bold text-ink">Sign out</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <CrumbProvider>
     <div className="flex min-h-full flex-wrap bg-page">
