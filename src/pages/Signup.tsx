@@ -32,6 +32,7 @@ export default function Signup() {
       if (error) {
         if (/already registered|already exists/i.test(error.message)) setErr('An account with this email already exists. Sign in instead.');
         else if (/database error/i.test(error.message)) setErr('The invitation code could not be used. It may have just been used up — ask Pegaway for a new one.');
+        else if (/signups? not allowed/i.test(error.message)) setErr('Sign-up is temporarily closed. Please contact Pegaway.');
         else if (/rate limit/i.test(error.message)) setErr('Too many sign-ups right now. Please try again in a few minutes.');
         else setErr(error.message);
         return;
