@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { adminUsers, roleLabel, useEmployees } from '../lib/queries';
 import { isFull, planLabel, useMyOrg } from '../lib/org';
+import { APP_URL } from '../components/GettingStarted';
 import { csvDownload, fmtDateTime, todayWib } from '../lib/format';
 import { Button, Card, Chip, Drawer, EmpCell, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, SearchInput, Select, toast } from '../components/ui';
 import { scheduleSummary, useAssignments, useWorkSchedules } from '../lib/schedules';
@@ -147,8 +148,8 @@ export default function Employees() {
         {created && (
           <>
             <p className="m-0 text-sm">Send these sign-in details to the employee. The password is shown only once.</p>
-            <div className="rounded-xl bg-page p-4 font-mono text-sm leading-7">Email: {created.email}<br />Password: {created.password}</div>
-            <Button onClick={() => { navigator.clipboard.writeText(`Pegaway app sign-in\nEmail: ${created.email}\nPassword: ${created.password}`); toast('Copied'); }}>Copy details</Button>
+            <div className="rounded-xl bg-page p-4 font-mono text-sm leading-7">App: Pegaway (Google Play)<br />Email: {created.email}<br />Password: {created.password}</div>
+            <Button onClick={() => { navigator.clipboard.writeText(`Pegaway app sign-in\nDownload: ${APP_URL}\nEmail: ${created.email}\nPassword: ${created.password}`); toast('Copied'); }}>Copy details with app link</Button>
           </>
         )}
       </Drawer>

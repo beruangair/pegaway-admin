@@ -8,6 +8,7 @@ import { useMyOrg } from '../lib/org';
 import { todayWib } from '../lib/format';
 import { Button, Card, toast } from './ui';
 
+export const APP_URL = 'https://play.google.com/store/apps/details?id=com.ariflutfhansah.pegaway';
 const key = (org: string) => `pegaway.gettingStarted.hidden.${org}`;
 const readHidden = (org?: string) => { try { return !!org && localStorage.getItem(key(org)) === '1'; } catch { return false; } };
 
@@ -60,8 +61,11 @@ export default function GettingStarted() {
     {
       done: staff.some((e) => !!e.last_activity_at),
       title: 'Employee signs in on the app',
-      text: 'Send them the Pegaway Android app with their email and temporary password. Their first Clock In shows up in Daily attendance.',
-      action: null,
+      text: 'Send them the Pegaway app link from Google Play with their email and temporary password. Their first Clock In shows up in Daily attendance.',
+      action: <>
+        <Button size="sm" variant="primary" onClick={() => { navigator.clipboard?.writeText(APP_URL); toast('App link copied'); }}>Copy app link</Button>
+        <a href={APP_URL} target="_blank" rel="noreferrer" className="text-[13px] font-semibold">Open in Google Play</a>
+      </>,
     },
   ];
   const doneCount = steps.filter((s) => s.done).length;
