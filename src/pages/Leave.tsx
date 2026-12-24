@@ -1,3 +1,4 @@
+import { useLeaveTypes } from '../lib/leaveTypes';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
@@ -12,7 +13,6 @@ interface LeaveReq {
   employee: { full_name: string | null; employee_code: string | null } | null;
 }
 interface Bal { employee_id: string; year: number; leave_type_code: string; total_days: number; used_days: number; pending_days: number; remaining_days: number }
-const TYPE: Record<string, string> = { annual: 'Annual leave', sick: 'Sick', permission: 'Permission' };
 const TONE: Record<string, 'warn' | 'ok' | 'bad' | 'mute'> = { pending: 'warn', approved: 'ok', rejected: 'bad', cancelled: 'mute' };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -31,6 +31,8 @@ export default function Leave() {
   const [reason, setReason] = useState('');
   const [adjust, setAdjust] = useState<{ id: string; name: string; entitled: number } | null>(null);
   const [bulk, setBulk] = useState<number | null>(null);
+  const leaveTypes = useLeaveTypes();
+  const TYPE: Record<string, string> = Object.fromEntries((leaveTypes.data ?? []).map((t) => [t.code, t.name]));
 
   const reqs = useQuery({
     queryKey: ['leave', tab],
@@ -77,7 +79,7 @@ export default function Leave() {
 
   return (
     <>
-      <PageHeader title="Leave & permission" sub="Requests from the app. Annual leave uses the yearly balance; sick leave needs an attachment." actions={<Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button>} />
+      <PageHeader title="Leave & permission" sub="Requests from the app. Leave types and their rules are set in Settings." actions={<Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button>} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs<Tab> value={tab} onChange={setTab} items={[{ value: 'pending', label: 'Pending', count: tab === 'pending' ? rows.length : undefined }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }, { value: 'all', label: 'All' }]} />
         <SearchInput value={q} onChange={setQ} placeholder="Search employee" />
