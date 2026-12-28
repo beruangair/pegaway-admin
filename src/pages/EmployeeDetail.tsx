@@ -8,6 +8,7 @@ import { adminUsers, roleLabel, useEmployees } from '../lib/queries';
 import { fmtDate, fmtDateTime, fmtDuration, initials, todayWib } from '../lib/format';
 import { Button, Card, Chip, Drawer, ErrorBox, Field, inputCls, Loading, toast } from '../components/ui';
 import MapPicker from '../components/MapPicker';
+import { genPassword, passwordProblem, PASSWORD_MIN } from '../lib/password';
 import { breakLabel, hoursLabel, POLICY_LABEL, useAssignments, useWorkSchedules, workdaysLabel } from '../lib/schedules';
 
 interface Ewl { work_location_id: string; is_primary: boolean; work_locations: { name: string; radius_meters: number; is_active: boolean } | null }
@@ -96,7 +97,7 @@ export default function EmployeeDetail() {
           <div className="mt-1.5 flex flex-wrap gap-2"><Chip tone={isAdmin ? 'info' : 'mute'}>{roleLabel(e.role)}</Chip>{e.employee_code && <Chip>{e.employee_code}</Chip>}<Chip tone={e.is_active ? 'ok' : 'mute'}>{e.is_active ? 'Active' : 'Inactive'}</Chip></div>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {(!isOwner || isSuperAdmin || self) && <Button onClick={() => setPw(Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[n % 56]).join(''))}>Set temporary password</Button>}
+          {(!isOwner || isSuperAdmin || self) && <Button onClick={() => setPw(genPassword())}>Set temporary password</Button>}
           {!self && !isOwner && (e.is_active
             ? <Button variant="danger" disabled={saveProfile.isPending} onClick={() => confirm(`Deactivate ${e.full_name}? They can no longer sign in to record attendance.`) && saveProfile.mutate(false)}>Deactivate</Button>
             : <Button variant="primary" disabled={saveProfile.isPending} onClick={() => saveProfile.mutate(true)}>Reactivate</Button>)}
@@ -192,8 +193,8 @@ export default function EmployeeDetail() {
 
       <Drawer open={pw != null} onClose={() => setPw(null)} title="Set temporary password">
         <p className="m-0 text-[13px] text-muted">The employee is signed out on their next request and must use this password. They can change it in the app.</p>
-        <Field label="New password (min 8 characters)"><input value={pw ?? ''} onChange={(x) => setPw(x.target.value)} className={`${inputCls} font-mono`} /></Field>
-        <Button variant="primary" disabled={(pw ?? '').length < 8 || setPassword.isPending} onClick={() => setPassword.mutate()}>Set password and copy</Button>
+        <Field label={`New password (min ${PASSWORD_MIN} characters, with a-z, A-Z and 0-9)`}><input value={pw ?? ''} onChange={(x) => setPw(x.target.value)} className={`${inputCls} font-mono`} /></Field>
+        <Button variant="primary" disabled={!!passwordProblem(pw ?? '') || setPassword.isPending} onClick={() => setPassword.mutate()}>Set password and copy</Button>
       </Drawer>
       <Drawer open={sched != null} onClose={() => setSched(null)} title={e.has_schedule ? 'Change schedule' : 'Set schedule'}>
         {sched && (

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { adminUsers, roleLabel, useEmployees } from '../lib/queries';
 import { isFull, planLabel, useMyOrg } from '../lib/org';
+import { genPassword, passwordProblem } from '../lib/password';
 import { APP_URL } from '../components/GettingStarted';
 import { csvDownload, fmtDateTime, todayWib } from '../lib/format';
 import { Button, Card, Chip, Drawer, EmpCell, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, SearchInput, Select, toast } from '../components/ui';
@@ -16,10 +17,6 @@ function nextMonday() {
   const add = ((8 - d.getUTCDay()) % 7) || 7;
   d.setUTCDate(d.getUTCDate() + add);
   return d.toISOString().slice(0, 10);
-}
-function genPassword() {
-  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  return Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => a[n % a.length]).join('');
 }
 
 export default function Employees() {
@@ -83,7 +80,7 @@ export default function Employees() {
     ...rows.map((e) => [e.full_name, e.employee_code, e.email, e.phone, roleLabel(e.role), e.is_active ? 'yes' : 'no', e.primary_location, scheduleName(e.id) ?? '', e.schedule_from, e.last_activity_at]),
   ]);
   const active = (emps.data ?? []).filter((e) => e.is_active).length;
-  const valid = form && form.full_name.trim() && /\S+@\S+\.\S+/.test(form.email) && form.password.length >= 8 && form.start;
+  const valid = form && form.full_name.trim() && /\S+@\S+\.\S+/.test(form.email) && !passwordProblem(form.password) && form.start;
 
   return (
     <>
@@ -133,7 +130,7 @@ export default function Employees() {
               <Field label="Email"><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} /></Field>
               <Field label="Employee ID"><input value={form.employee_code} onChange={(e) => setForm({ ...form, employee_code: e.target.value })} placeholder="EMP-025" className={inputCls} /></Field>
               <Field label="Phone"><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={inputCls} /></Field>
-              <Field label="Temporary password"><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={`${inputCls} font-mono`} /></Field>
+              <Field label="Temporary password"><input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={`${inputCls} font-mono`} />{passwordProblem(form.password) && <span className="mt-1 block text-xs text-bad">{passwordProblem(form.password)}</span>}</Field>
               <Field label="First workday"><input type="date" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} className={inputCls} /></Field>
               <Field label="Primary location"><select value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className={inputCls}><option value="">Add later on their page</option>{(locs.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
               <Field label="Work schedule"><select value={form.schedule} onChange={(e) => setForm({ ...form, schedule: e.target.value })} className={inputCls}>{activeSchedules.map((x) => <option key={x.id} value={x.id}>{x.name} · {scheduleSummary(x)}</option>)}</select></Field>
