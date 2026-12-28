@@ -123,15 +123,22 @@ export function EmpCell({ name, code }: { name?: string | null; code?: string | 
 }
 
 export function StorageImage({ bucket, path, alt, className = '' }: { bucket: string; path?: string | null; alt: string; className?: string }) {
-  const [url, setUrl] = useState<string | null>(null);
+  // undefined = loading, null = file no longer exists (selfies are deleted after the retention period)
+  const [url, setUrl] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let ok = true;
-    setUrl(null);
+    setUrl(undefined);
     signedUrl(bucket, path).then((u) => ok && setUrl(u));
     return () => { ok = false; };
   }, [bucket, path]);
   if (!path) return <div className={`rounded-xl border border-dashed border-input ${className}`} />;
-  if (!url) return <div className={`animate-pulse rounded-xl bg-line ${className}`} />;
+  if (url === undefined) return <div className={`animate-pulse rounded-xl bg-line ${className}`} />;
+  if (url === null) return (
+    <div title={bucket === 'attendance-evidence' ? 'Selfies are kept for 3 months, then deleted automatically.' : 'File not available.'}
+      className={`flex items-center justify-center rounded-xl border border-dashed border-input bg-page p-1 text-center text-[10px] leading-tight text-subtle ${className}`}>
+      {bucket === 'attendance-evidence' ? 'Photo removed' : 'Not available'}
+    </div>
+  );
   return (
     <a href={url} target="_blank" rel="noreferrer" className="block">
       <img src={url} alt={alt} className={`rounded-xl bg-line object-cover ${className}`} />
