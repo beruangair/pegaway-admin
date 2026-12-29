@@ -5,6 +5,7 @@ import { Loading } from './components/ui';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Platform from './pages/Platform';
+import Invoice from './pages/Invoice';
 import Dashboard from './pages/Dashboard';
 import Attendance from './pages/Attendance';
 import AttendanceDetail from './pages/AttendanceDetail';
@@ -46,6 +47,7 @@ export default function App() {
   }
   return (
     <Routes>
+      <Route path="/invoice/:id" element={<Invoice />} />
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="attendance" element={<Attendance />} />
