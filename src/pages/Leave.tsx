@@ -17,7 +17,7 @@ const TONE: Record<string, 'warn' | 'ok' | 'bad' | 'mute'> = { pending: 'warn', 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 function dates(r: LeaveReq) {
-  if (r.is_half_day) return `${fmtDate(r.start_date, { year: false })} · Shift ${r.half_day_shift ?? ''}`;
+  if (r.is_half_day) return `${fmtDate(r.start_date, { year: false })} · ${r.half_day_shift === 2 ? 'Second half' : 'First half'}`;
   return r.start_date === r.end_date ? fmtDate(r.start_date, { year: false }) : `${fmtDate(r.start_date, { year: false, weekday: false })} – ${fmtDate(r.end_date, { year: false, weekday: false })}`;
 }
 
