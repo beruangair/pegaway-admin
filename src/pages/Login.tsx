@@ -35,6 +35,7 @@ export default function Login() {
           {err && <p role="alert" className="m-0 rounded-xl bg-bad-bg p-3 text-[13px] text-bad">{err}</p>}
           <p className="m-0 text-center text-xs text-subtle">Forgot your password? Ask your company's owner to set a new one.</p>
           <p className="m-0 border-t border-line pt-4 text-center text-sm text-muted">Have an invitation code? <Link to="/signup" className="font-semibold">Create a company account</Link></p>
+          <p className="m-0 text-center text-xs text-subtle">New to Pegaway? <a href="https://pegaway.vercel.app/" className="font-semibold">See plans and request a free account</a></p>
         </form>
       </section>
     </div>
