@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { fmtDate, fmtDateTime, fmtTime, newKey } from '../lib/format';
 import { usePendingCounts } from '../lib/queries';
+import { overtimeRuleText, useOvertimeSettings } from '../components/OvertimeLimit';
 import { Button, Card, Chip, EmpCell, Empty, ErrorBox, Field, Loading, PageHeader, SearchInput, StorageImage, Tabs, textareaCls, toast } from '../components/ui';
 
 type Tab = 'pending' | 'manual_clock_in' | 'out_of_geofence' | 'overtime' | 'history';
@@ -28,6 +29,7 @@ function title(r: Req) {
 export default function Approvals() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('tab') as Tab) ?? 'pending';
+  const ot = useOvertimeSettings();
   const [q, setQ] = useState('');
   const [selId, setSelId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -128,7 +130,7 @@ export default function Approvals() {
             {sel.status === 'pending' ? (
               <>
                 <div className="rounded-xl bg-warn-bg p-3 text-xs leading-relaxed text-warn">
-                  {sel.request_type === 'overtime' ? 'After approval the employee can tap Overtime In. Overtime stops at 4h per day.'
+                  {sel.request_type === 'overtime' ? `After approval the employee can tap Overtime In. ${overtimeRuleText(ot.data)}`
                     : sel.request_type === 'manual_clock_in' ? 'After approval the employee taps "Complete Clock In" in the app. Work time counts from that moment.'
                     : 'After approval the employee taps "Complete" in the app to record the action.'}
                 </div>
