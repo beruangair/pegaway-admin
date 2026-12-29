@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { addDays, fmtDate, todayWib } from '../lib/format';
@@ -14,6 +14,7 @@ const invTone = (s: Invoice['status']) => (s === 'paid' ? 'ok' : s === 'void' ? 
 /** Drawer: create an invoice for one company. */
 export function CreateInvoiceDrawer({ org, onClose }: { org: BillingOrg | null; onClose: () => void }) {
   const qc = useQueryClient();
+  const nav = useNavigate();
   const plans = usePlans(!!org);
   const paid = (plans.data ?? []).filter((p) => p.is_active && p.code !== 'free');
   const [f, setF] = useState({ plan: '', cycle: 'monthly' as 'monthly' | 'yearly', custom: '' });
@@ -25,9 +26,15 @@ export function CreateInvoiceDrawer({ org, onClose }: { org: BillingOrg | null; 
   const today = todayWib();
   const start = org?.paid_until && addDays(org.paid_until, 1) > today ? addDays(org.paid_until, 1) : today;
   const create = useMutation({
-    mutationFn: async () => must(await supabase.rpc('platform_create_invoice', { p_org: org!.id, p_plan_code: f.plan, p_cycle: f.cycle, p_custom_monthly_price: plan?.code === 'custom' ? price : null })) as string,
-    onSuccess: (id) => { toast('Invoice created'); qc.invalidateQueries({ queryKey: ['platform-invoices'] }); qc.invalidateQueries({ queryKey: ['platform-orgs'] }); onClose(); window.open(`/invoice/${id}`, '_blank'); },
-    onError: (e) => toast(friendlyError(e), 'bad'),
+    // Browsers block tabs opened after an await, so the tab is opened on click and pointed at the invoice afterwards.
+    mutationFn: async (tab: Window | null) => ({ tab, id: must(await supabase.rpc('platform_create_invoice', { p_org: org!.id, p_plan_code: f.plan, p_cycle: f.cycle, p_custom_monthly_price: plan?.code === 'custom' ? price : null })) as string }),
+    onSuccess: ({ tab, id }) => {
+      toast('Invoice created');
+      qc.invalidateQueries({ queryKey: ['platform-invoices'] }); qc.invalidateQueries({ queryKey: ['platform-orgs'] });
+      onClose();
+      if (tab && !tab.closed) tab.location.href = `/invoice/${id}`; else nav(`/invoice/${id}`);
+    },
+    onError: (e, tab) => { tab?.close(); toast(friendlyError(e), 'bad'); },
   });
   return (
     <Drawer open={org != null} onClose={onClose} title={org ? `New invoice · ${org.name}` : ''}>
@@ -44,7 +51,7 @@ export function CreateInvoiceDrawer({ org, onClose }: { org: BillingOrg | null; 
           <div className="flex justify-between"><span className="text-muted">{billed} × {rupiah(price)}</span><b className="text-base">{rupiah(price * billed)}</b></div>
           <p className="m-0 mt-2 text-xs text-subtle">The plan and its employee limit apply when you mark the invoice as paid.</p>
         </div>
-        <Button variant="primary" disabled={!plan || price <= 0 || create.isPending} onClick={() => create.mutate()}>Create &amp; open invoice</Button>
+        <Button variant="primary" disabled={!plan || price <= 0 || create.isPending} onClick={() => create.mutate(window.open('about:blank', '_blank'))}>Create &amp; open invoice</Button>
       </>)}
     </Drawer>
   );
