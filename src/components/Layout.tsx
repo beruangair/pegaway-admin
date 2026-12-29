@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useMyOrg } from '../lib/org';
+import { rupiah, useMyBilling } from '../lib/billing';
+import { fmtDate } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import { usePendingCounts } from '../lib/queries';
 import { initials, todayWib, addDays } from '../lib/format';
@@ -65,6 +67,7 @@ function useDesktop() {
 export default function Layout() {
   const { name, signOut, isSuperAdmin, role } = useAuth();
   const { data: org } = useMyOrg();
+  const { data: billing } = useMyBilling(!!org && !org.is_founding);
   const roleText = role === 'super_admin' ? (org?.is_founding ? 'Platform owner' : 'Super Admin') : role === 'owner' ? 'Owner' : 'Admin';
   const { data: c } = usePendingCounts();
   const { pathname } = useLocation();
@@ -142,7 +145,15 @@ export default function Layout() {
         <div role="alert" className="flex max-w-[440px] flex-col gap-3 rounded-[20px] border border-line bg-white p-8">
           <img src="/brand/pegaway-icon.svg" alt="" className="h-12 w-12" />
           <h1 className="m-0 text-2xl font-extrabold">{org.name} is deactivated</h1>
-          <p className="m-0 text-sm leading-relaxed text-muted">This company account is no longer active, so attendance data cannot be viewed and employees cannot record attendance. To reactivate it or to get an export of your data, contact Pegaway at <a href="mailto:pesan.arif@gmail.com">pesan.arif@gmail.com</a>.</p>
+          {billing?.deactivation_reason === 'unpaid' ? <>
+            <p className="m-0 text-sm leading-relaxed text-muted">The subscription ended and the renewal was not paid, so attendance data cannot be viewed and employees cannot record attendance. Your data is kept. Pay the invoice below and Pegaway reactivates the account as soon as the transfer is confirmed.</p>
+            {billing.invoices.filter((i) => i.status === 'unpaid').map((i) => (
+              <a key={i.id} href={`/invoice/${i.id}`} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl border border-line p-3 text-sm no-underline hover:bg-page">
+                <span><b className="text-ink">{i.number}</b><span className="block text-xs text-subtle">{i.plan_name} · due {fmtDate(i.due_date, { weekday: false })}</span></span><b className="text-ink">{rupiah(i.amount)}</b>
+              </a>
+            ))}
+            <p className="m-0 text-xs text-subtle">Questions: <a href="mailto:pesan.arif@gmail.com">pesan.arif@gmail.com</a></p>
+          </> : <p className="m-0 text-sm leading-relaxed text-muted">This company account is no longer active, so attendance data cannot be viewed and employees cannot record attendance. To reactivate it or to get an export of your data, contact Pegaway at <a href="mailto:pesan.arif@gmail.com">pesan.arif@gmail.com</a>.</p>}
           <button type="button" onClick={signOut} className="mt-2 h-11 rounded-xl border border-input bg-white text-sm font-bold text-ink">Sign out</button>
         </div>
       </div>
@@ -278,6 +289,12 @@ export default function Layout() {
         </header>
         <main className="flex flex-col gap-5 px-8 pt-7 pb-10">
           <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-5">
+            {billing?.state === 'grace' && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/40 bg-warn-bg px-4 py-3 text-sm text-warn-strong">
+                <span><b>Subscription ended on {fmtDate(billing.paid_until, { weekday: false })}.</b> Pay the renewal by {fmtDate(billing.grace_ends, { weekday: false })} to keep {org?.name} active; after that, employees can no longer record attendance.</span>
+                {billing.invoices.find((i) => i.status === 'unpaid') && <a href={`/invoice/${billing.invoices.find((i) => i.status === 'unpaid')!.id}`} target="_blank" rel="noreferrer" className="font-bold">Open invoice</a>}
+              </div>
+            )}
             <Outlet />
           </div>
         </main>

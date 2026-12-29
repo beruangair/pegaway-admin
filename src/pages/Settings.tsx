@@ -7,6 +7,7 @@ import { roleLabel, useEmployees } from '../lib/queries';
 import { addDays, fmtDate, fmtDateTime, todayWib } from '../lib/format';
 import { usePeriod } from '../lib/recap';
 import LeaveTypes from '../components/LeaveTypes';
+import MyPlanCard from '../components/MyPlanCard';
 import { Button, Card, Chip, Drawer, EmpCell, Empty, Field, inputCls, Loading, PageHeader, toast } from '../components/ui';
 
 interface Act { at: string; actor_id: string; action: string; subject_employee_id: string | null; subject: string }
@@ -76,6 +77,7 @@ export default function Settings() {
           </div>
         )}
       </Card>
+      <MyPlanCard />
       <LeaveTypes />
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 pt-4 pb-3">

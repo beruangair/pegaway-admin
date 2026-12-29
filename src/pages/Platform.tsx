@@ -5,9 +5,10 @@ import { useAuth } from '../lib/auth';
 import { useMyOrg } from '../lib/org';
 import { addDays, fmtDate, todayWib } from '../lib/format';
 import { adminUsers } from '../lib/queries';
+import { BillingSettingsCard, CreateInvoiceDrawer, InvoicesCard, type BillingOrg } from '../components/PlatformBilling';
 import { Button, Card, Chip, Drawer, Empty, Field, inputCls, Loading, PageHeader, toast } from '../components/ui';
 
-interface Org { id: string; name: string; plan: 'free' | 'paid'; max_employees: number | null; employees: number; owner_email: string | null; is_founding: boolean; is_active: boolean; created_at: string; deactivated_at: string | null; data_deleted_at: string | null }
+interface Org { id: string; name: string; plan: 'free' | 'paid'; max_employees: number | null; employees: number; owner_email: string | null; is_founding: boolean; is_active: boolean; created_at: string; deactivated_at: string | null; data_deleted_at: string | null; billing_plan_code: string | null; billing_cycle: string | null; paid_until: string | null; deactivation_reason: 'manual' | 'unpaid' | null; unpaid_invoices: number }
 interface Code { code: string; note: string | null; plan: string; max_employees: number | null; max_uses: number; used_count: number; expires_at: string | null; created_at: string }
 
 const RETENTION_DAYS = 90;
@@ -17,7 +18,11 @@ const daysLeft = (o: Org) => { const d = deleteBy(o); return d ? Math.round((Dat
 type OrgState = { label: string; tone: 'ok' | 'warn' | 'bad' | 'mute' | 'info'; note?: string };
 function orgState(o: Org): OrgState {
   if (o.data_deleted_at) return { label: 'Data deleted', tone: 'mute', note: `Deleted ${fmtDate(o.data_deleted_at.slice(0, 10), { weekday: false })}` };
-  if (o.is_active) return { label: 'Active', tone: 'ok' };
+  if (o.is_active) {
+    if (o.paid_until && o.paid_until < todayWib()) return { label: 'Payment overdue', tone: 'warn', note: `Paid until ${fmtDate(o.paid_until, { weekday: false })} · deactivates ${fmtDate(addDays(o.paid_until, 8), { weekday: false })}` };
+    return { label: 'Active', tone: 'ok', note: o.paid_until ? `Paid until ${fmtDate(o.paid_until, { weekday: false })}` : undefined };
+  }
+  if (o.deactivation_reason === 'unpaid') return { label: 'Unpaid', tone: 'bad', note: `Deactivated · delete data by ${fmtDate(deleteBy(o), { weekday: false })}` };
   const left = daysLeft(o) ?? 0;
   if (left < 0) return { label: 'Delete overdue', tone: 'bad', note: `Was due ${fmtDate(deleteBy(o), { weekday: false })}` };
   return { label: 'Deactivated', tone: left <= 14 ? 'warn' : 'mute', note: `Delete data by ${fmtDate(deleteBy(o), { weekday: false })} · ${left} day${left === 1 ? '' : 's'} left` };
@@ -37,6 +42,7 @@ export default function Platform() {
   const [newCode, setNewCode] = useState<{ note: string; uses: number; days: number; max: string } | null>(null);
   const [plan, setPlan] = useState<{ org: Org; plan: 'free' | 'paid'; max: string } | null>(null);
   const [purge, setPurge] = useState<{ org: Org; typed: string } | null>(null);
+  const [invoiceFor, setInvoiceFor] = useState<BillingOrg | null>(null);
 
   const create = useMutation({
     mutationFn: async (f: NonNullable<typeof newCode>) => must(await supabase.rpc('platform_create_signup_code', { p_note: f.note, p_max_uses: f.uses, p_days_valid: f.days, p_plan: f.max === '' ? 'paid' : 'free', p_max_employees: f.max === '' ? null : Number(f.max) })) as string,
@@ -74,7 +80,7 @@ export default function Platform() {
 
   return (
     <>
-      <PageHeader title="Platform" sub="Companies using Pegaway, their plans and invitation codes" actions={<Button variant="primary" onClick={() => setNewCode({ note: '', uses: 1, days: 30, max: '1' })}>New invitation code</Button>} />
+      <PageHeader title="Platform" sub="Companies, plans, invoices and invitation codes" actions={<Button variant="primary" onClick={() => setNewCode({ note: '', uses: 1, days: 30, max: '1' })}>New invitation code</Button>} />
 
       {(overdue.length > 0 || dueSoon.length > 0) && (
         <div role="alert" className={`rounded-2xl border px-4 py-3 text-sm ${overdue.length ? 'border-bad/30 bg-bad-bg text-bad' : 'border-warn/40 bg-warn-bg text-warn-strong'}`}>
@@ -93,13 +99,15 @@ export default function Platform() {
                 <tr key={o.id}>
                   <th scope="row"><div className="font-semibold">{o.name}</div><div className="text-xs text-subtle">Joined {fmtDate(o.created_at.slice(0, 10), { weekday: false })}{o.is_founding ? ' · founding' : ''}</div></th>
                   <td className="text-muted">{o.owner_email ?? '—'}</td>
-                  <td><Chip tone={o.plan === 'paid' ? 'info' : 'mute'}>{o.plan === 'paid' ? 'Paid' : 'Free'}</Chip> <span className="text-xs text-subtle">{o.max_employees == null ? 'unlimited' : `max ${o.max_employees}`}</span></td>
+                  <td><Chip tone={o.plan === 'paid' ? 'info' : 'mute'}>{o.billing_plan_code ? o.billing_plan_code[0].toUpperCase() + o.billing_plan_code.slice(1) : o.plan === 'paid' ? 'Paid' : 'Free'}</Chip> <span className="text-xs text-subtle">{o.max_employees == null ? 'unlimited' : `max ${o.max_employees}`}{o.billing_cycle ? ` · ${o.billing_cycle}` : ''}</span>{o.unpaid_invoices > 0 && <div className="text-[11px] text-warn-strong">{o.unpaid_invoices} unpaid invoice{o.unpaid_invoices === 1 ? '' : 's'}</div>}</td>
                   <td className="num text-center font-semibold">{o.employees}{o.max_employees != null ? <span className="text-subtle"> / {o.max_employees}</span> : ''}</td>
                   <td>{(() => { const st = orgState(o); return <><Chip tone={st.tone}>{st.label}</Chip>{st.note && <div className="mt-1 text-[11px] text-subtle">{st.note}</div>}</>; })()}</td>
                   <td className="text-right">{!o.is_founding && !o.data_deleted_at && (o.is_active
-                    ? <><Button size="sm" variant="ghost" onClick={() => setPlan({ org: o, plan: o.plan, max: o.max_employees == null ? '' : String(o.max_employees) })}>Plan</Button>
+                    ? <><Button size="sm" variant="ghost" onClick={() => setInvoiceFor(o)}>Invoice</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setPlan({ org: o, plan: o.plan, max: o.max_employees == null ? '' : String(o.max_employees) })}>Plan</Button>
                         <Button size="sm" variant="ghost" className="text-bad" disabled={setActive.isPending} onClick={() => confirm(`Deactivate ${o.name}? Its owner, admins and employees lose access immediately. You then have ${RETENTION_DAYS} days to delete its data.`) && setActive.mutate({ org: o, active: false })}>Deactivate</Button></>
-                    : <><Button size="sm" variant="ghost" disabled={setActive.isPending} onClick={() => setActive.mutate({ org: o, active: true })}>Reactivate</Button>
+                    : <>{o.deactivation_reason === 'unpaid' && <Button size="sm" variant="ghost" onClick={() => setInvoiceFor(o)}>Invoice</Button>}
+                        <Button size="sm" variant="ghost" disabled={setActive.isPending} onClick={() => setActive.mutate({ org: o, active: true })}>Reactivate</Button>
                         <Button size="sm" variant="danger" onClick={() => setPurge({ org: o, typed: '' })}>Delete data</Button></>)}</td>
                 </tr>
               ))}
@@ -107,6 +115,10 @@ export default function Platform() {
           </table>
         )}
       </Card>
+
+      <InvoicesCard orgNames={Object.fromEntries((orgs.data ?? []).map((o) => [o.id, o.name]))} />
+      <BillingSettingsCard />
+      <CreateInvoiceDrawer org={invoiceFor} onClose={() => setInvoiceFor(null)} />
 
       <Card className="overflow-hidden">
         <div className="px-4 pt-4 pb-3"><h2 className="m-0 text-base font-bold">Invitation codes</h2><p className="mt-0.5 mb-0 text-xs text-subtle">Send the sign-up link to a prospective client. Each use creates a new company.</p></div>
