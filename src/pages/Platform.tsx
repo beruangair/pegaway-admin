@@ -8,7 +8,7 @@ import { adminUsers } from '../lib/queries';
 import { BillingSettingsCard, CreateInvoiceDrawer, InvoicesCard, type BillingOrg } from '../components/PlatformBilling';
 import { Button, Card, Chip, Drawer, Empty, Field, inputCls, Loading, PageHeader, toast } from '../components/ui';
 
-interface Org { id: string; name: string; plan: 'free' | 'paid'; max_employees: number | null; employees: number; owner_email: string | null; is_founding: boolean; is_active: boolean; created_at: string; deactivated_at: string | null; data_deleted_at: string | null; billing_plan_code: string | null; billing_cycle: string | null; paid_until: string | null; deactivation_reason: 'manual' | 'unpaid' | null; unpaid_invoices: number }
+interface Org { id: string; name: string; plan: 'free' | 'paid'; max_employees: number | null; employees: number; owner_email: string | null; is_founding: boolean; is_active: boolean; created_at: string; deactivated_at: string | null; data_deleted_at: string | null; billing_plan_code: string | null; billing_cycle: string | null; paid_until: string | null; deactivation_reason: 'manual' | 'unpaid' | null; unpaid_invoices: number; is_demo: boolean }
 interface Code { code: string; note: string | null; plan: string; max_employees: number | null; max_uses: number; used_count: number; expires_at: string | null; created_at: string }
 
 const RETENTION_DAYS = 90;
@@ -43,6 +43,7 @@ export default function Platform() {
   const [plan, setPlan] = useState<{ org: Org; plan: 'free' | 'paid'; max: string } | null>(null);
   const [purge, setPurge] = useState<{ org: Org; typed: string } | null>(null);
   const [invoiceFor, setInvoiceFor] = useState<BillingOrg | null>(null);
+  const [demoFor, setDemoFor] = useState<Org | null>(null);
 
   const create = useMutation({
     mutationFn: async (f: NonNullable<typeof newCode>) => must(await supabase.rpc('platform_create_signup_code', { p_note: f.note, p_max_uses: f.uses, p_days_valid: f.days, p_plan: f.max === '' ? 'paid' : 'free', p_max_employees: f.max === '' ? null : Number(f.max) })) as string,
@@ -68,6 +69,15 @@ export default function Platform() {
   const doPurge = useMutation({
     mutationFn: async (p: NonNullable<typeof purge>) => adminUsers({ action: 'purge_org', org_id: p.org.id, confirm_name: p.typed }) as Promise<{ ok: true; members?: number; files?: number }>,
     onSuccess: (r) => { toast(`Deleted ${r.members ?? 0} account(s) and ${r.files ?? 0} file(s)`); setPurge(null); qc.invalidateQueries({ queryKey: ['platform-orgs'] }); },
+    onError: (e) => toast(friendlyError(e), 'bad'),
+  });
+
+  const seedDemo = useMutation({
+    mutationFn: async (o: Org) => must(await supabase.rpc('platform_seed_demo', { p_org: o.id, p_days: 28 })) as { employees: number; clock_ins: number; failed: number; leave: number; last_error: string | null },
+    onSuccess: (r) => {
+      toast(r.failed ? `Demo data added with ${r.failed} skipped day(s): ${r.last_error ?? ''}` : `Demo data added: ${r.employees} employees, ${r.clock_ins} attendance days, ${r.leave} leave days`, r.failed ? 'bad' : undefined);
+      setDemoFor(null); qc.invalidateQueries({ queryKey: ['platform-orgs'] });
+    },
     onError: (e) => toast(friendlyError(e), 'bad'),
   });
 
@@ -97,13 +107,14 @@ export default function Platform() {
             <tbody>
               {(orgs.data ?? []).map((o) => (
                 <tr key={o.id}>
-                  <th scope="row"><div className="font-semibold">{o.name}</div><div className="text-xs text-subtle">Joined {fmtDate(o.created_at.slice(0, 10), { weekday: false })}{o.is_founding ? ' · founding' : ''}</div></th>
+                  <th scope="row"><div className="font-semibold">{o.name}{o.is_demo && <span className="ml-2 align-middle"><Chip tone="info">Demo</Chip></span>}</div><div className="text-xs text-subtle">Joined {fmtDate(o.created_at.slice(0, 10), { weekday: false })}{o.is_founding ? ' · founding' : ''}</div></th>
                   <td className="text-muted">{o.owner_email ?? '—'}</td>
                   <td><Chip tone={o.plan === 'paid' ? 'info' : 'mute'}>{o.billing_plan_code ? o.billing_plan_code[0].toUpperCase() + o.billing_plan_code.slice(1) : o.plan === 'paid' ? 'Paid' : 'Free'}</Chip> <span className="text-xs text-subtle">{o.max_employees == null ? 'unlimited' : `max ${o.max_employees}`}{o.billing_cycle ? ` · ${o.billing_cycle}` : ''}</span>{o.unpaid_invoices > 0 && <div className="text-[11px] text-warn-strong">{o.unpaid_invoices} unpaid invoice{o.unpaid_invoices === 1 ? '' : 's'}</div>}</td>
                   <td className="num text-center font-semibold">{o.employees}{o.max_employees != null ? <span className="text-subtle"> / {o.max_employees}</span> : ''}</td>
                   <td>{(() => { const st = orgState(o); return <><Chip tone={st.tone}>{st.label}</Chip>{st.note && <div className="mt-1 text-[11px] text-subtle">{st.note}</div>}</>; })()}</td>
                   <td className="text-right">{!o.is_founding && !o.data_deleted_at && (o.is_active
-                    ? <><Button size="sm" variant="ghost" onClick={() => setInvoiceFor(o)}>Invoice</Button>
+                    ? <>{!o.is_demo && <Button size="sm" variant="ghost" onClick={() => setInvoiceFor(o)}>Invoice</Button>}
+                        {!o.is_demo && o.owner_email && <Button size="sm" variant="ghost" onClick={() => setDemoFor(o)}>Demo data</Button>}
                         <Button size="sm" variant="ghost" onClick={() => setPlan({ org: o, plan: o.plan, max: o.max_employees == null ? '' : String(o.max_employees) })}>Plan</Button>
                         <Button size="sm" variant="ghost" className="text-bad" disabled={setActive.isPending} onClick={() => confirm(`Deactivate ${o.name}? Its owner, admins and employees lose access immediately. You then have ${RETENTION_DAYS} days to delete its data.`) && setActive.mutate({ org: o, active: false })}>Deactivate</Button></>
                     : <>{o.deactivation_reason === 'unpaid' && <Button size="sm" variant="ghost" onClick={() => setInvoiceFor(o)}>Invoice</Button>}
@@ -153,6 +164,19 @@ export default function Platform() {
             <Field label="Valid for"><select value={newCode.days} onChange={(e) => setNewCode({ ...newCode, days: Number(e.target.value) })} className={inputCls}>{[7, 14, 30, 90].map((n) => <option key={n} value={n}>{n} days</option>)}</select></Field>
           </div>
           <Button variant="primary" disabled={create.isPending} onClick={() => create.mutate(newCode)}>Create code &amp; copy link</Button>
+        </>}
+      </Drawer>
+
+      <Drawer open={demoFor != null} onClose={() => !seedDemo.isPending && setDemoFor(null)} title={demoFor ? `Demo data · ${demoFor.name}` : ''}>
+        {demoFor && <>
+          <p className="m-0 text-sm leading-relaxed text-muted">Turns <b className="text-ink">{demoFor.name}</b> into a demo company for presentations:</p>
+          <ul className="m-0 list-disc pl-5 text-sm leading-relaxed text-muted">
+            <li>7 sample employees (they cannot sign in) on a 08:00–17:00 Mon–Sat schedule at the company's first work location</li>
+            <li>The last 28 days of attendance with some late arrivals, absences, a forgotten Clock Out and two leave days, created through the real attendance rules</li>
+            <li>No employee limit and never billed</li>
+          </ul>
+          <p className="m-0 text-xs text-subtle">Sign in as <b>{demoFor.owner_email}</b> to present it. Sample selfies show as “Photo removed”. This can be done once per company; to start over, deactivate and delete the company and create a new one.</p>
+          <Button variant="primary" disabled={seedDemo.isPending} onClick={() => seedDemo.mutate(demoFor)}>{seedDemo.isPending ? 'Adding demo data…' : 'Add demo data'}</Button>
         </>}
       </Drawer>
 
