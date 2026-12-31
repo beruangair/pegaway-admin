@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useMyOrg } from '../lib/org';
 import { rupiah, useMyBilling } from '../lib/billing';
-import { fmtDate } from '../lib/format';
+import { fmtDate, setOrgTimeZone } from '../lib/format';
 import { useAuth } from '../lib/auth';
 import { usePendingCounts } from '../lib/queries';
 import { initials, todayWib, addDays } from '../lib/format';
@@ -67,6 +67,7 @@ function useDesktop() {
 export default function Layout() {
   const { name, signOut, isSuperAdmin, role } = useAuth();
   const { data: org } = useMyOrg();
+  setOrgTimeZone(org?.timezone);
   const { data: billing } = useMyBilling(!!org && !org.is_founding);
   const roleText = role === 'super_admin' ? (org?.is_founding ? 'Platform owner' : 'Super Admin') : role === 'owner' ? 'Owner' : 'Admin';
   const { data: c } = usePendingCounts();

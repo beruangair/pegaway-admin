@@ -1,4 +1,19 @@
-const TZ = 'Asia/Jakarta';
+let TZ = 'Asia/Jakarta';
+
+const TZ_LABELS: Record<string, string> = { 'Asia/Jakarta': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Jayapura': 'WIT' };
+const TZ_OFFSETS: Record<string, number> = { 'Asia/Jakarta': 7, 'Asia/Makassar': 8, 'Asia/Jayapura': 9 };
+
+/** The company's time zone. Set once from my_organization() before pages render. */
+export function setOrgTimeZone(tz?: string | null) { if (tz && TZ_LABELS[tz]) TZ = tz; }
+export const orgTimeZone = () => TZ;
+/** WIB, WITA or WIT */
+export const tzLabel = (tz: string = TZ) => TZ_LABELS[tz] ?? 'WIB';
+export const tzOffsetHours = () => TZ_OFFSETS[TZ] ?? 7;
+export const TIME_ZONE_OPTIONS = [
+  { value: 'Asia/Jakarta', label: 'WIB (UTC+7) · Sumatra, Java, West & Central Kalimantan' },
+  { value: 'Asia/Makassar', label: 'WITA (UTC+8) · Bali, Nusa Tenggara, Sulawesi, South, East & North Kalimantan' },
+  { value: 'Asia/Jayapura', label: 'WIT (UTC+9) · Maluku, Papua' },
+];
 
 export function todayWib(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());

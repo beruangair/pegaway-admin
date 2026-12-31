@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
-import { todayWib } from '../lib/format';
+import { todayWib, tzLabel } from '../lib/format';
 import {
   breakLabel, DAY_NAMES, hm, hoursLabel, POLICY_LABEL, primaryShift, useAssignments, useWorkSchedules, workdaysLabel,
   type BreakMode, type WorkSchedule,
@@ -185,7 +185,7 @@ export default function WorkSchedules() {
 
   return (
     <>
-      <PageHeader title="Schedules" sub="Each employee follows one schedule · assign it on the employee's page · all times WIB"
+      <PageHeader title="Schedules" sub={`Each employee follows one schedule · assign it on the employee's page · all times ${tzLabel()}`}
         actions={<Button variant="primary" onClick={() => setDraft(blank())}>New schedule</Button>} />
 
       <Card className="overflow-hidden">
