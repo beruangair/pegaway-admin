@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
 import { usePendingCounts, useDaily, liveStatus } from '../lib/queries';
-import { addDays, fmtDate, fmtDateTime, fmtDuration, fmtTime, todayWib } from '../lib/format';
+import { addDays, fmtDate, fmtDateTime, fmtDuration, fmtTime, todayWib, tzLabel } from '../lib/format';
 import GettingStarted from '../components/GettingStarted';
 import { Card, Chip, EmpCell, ErrorBox, Loading, PageHeader, Stat } from '../components/ui';
 
@@ -53,7 +53,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" sub={`${fmtDate(today)} · all times WIB`} actions={<Link to="/attendance" className="inline-flex h-10 items-center rounded-xl border border-input bg-white px-4 text-sm font-bold text-ink">Open daily attendance</Link>} />
+      <PageHeader title="Dashboard" sub={`${fmtDate(today)} · all times ${tzLabel()}`} actions={<Link to="/attendance" className="inline-flex h-10 items-center rounded-xl border border-input bg-white px-4 text-sm font-bold text-ink">Open daily attendance</Link>} />
       <GettingStarted />
 
 

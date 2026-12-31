@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase, must } from './supabase';
 import { statusMeta } from './queries';
-import { fmtTime } from './format';
+import { fmtTime, tzLabel } from './format';
 
 export interface Period { period_start: string; period_end: string; start_day: number }
 export interface RecapRow {
@@ -56,7 +56,7 @@ export async function exportPeriodXlsx(company: string, p: Period, rows: RecapRo
   const label = `${p.period_start} to ${p.period_end}`;
   const head = (ws: import('exceljs').Worksheet, title: string) => {
     ws.addRow([title]).font = { bold: true, size: 14 };
-    ws.addRow([`${company} · payroll period ${label} · times in WIB`]).font = { color: { argb: 'FF64748B' } };
+    ws.addRow([`${company} · payroll period ${label} · times in ${tzLabel()}`]).font = { color: { argb: 'FF64748B' } };
     ws.addRow([]);
   };
   const style = (ws: import('exceljs').Worksheet, headerRow: number, widths: number[]) => {

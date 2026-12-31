@@ -9,6 +9,7 @@ import { usePeriod } from '../lib/recap';
 import LeaveTypes from '../components/LeaveTypes';
 import MyPlanCard from '../components/MyPlanCard';
 import OvertimeLimit from '../components/OvertimeLimit';
+import TimeZoneSetting from '../components/TimeZoneSetting';
 import { Button, Card, Chip, Drawer, EmpCell, Empty, Field, inputCls, Loading, PageHeader, toast } from '../components/ui';
 
 interface Act { at: string; actor_id: string; action: string; subject_employee_id: string | null; subject: string }
@@ -57,7 +58,7 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" sub="Payroll period, overtime, leave types, admin accounts, company details and the admin activity log" />
+      <PageHeader title="Settings" sub="Time zone, payroll period, overtime, leave types, admin accounts, company details and the admin activity log" />
       <Card className="p-4">
         <h2 className="m-0 text-base font-bold">Payroll period</h2>
         <p className="mt-0.5 mb-3 text-xs text-subtle">The Payroll recap and Excel export follow this period. Many small businesses close on day 21 or 26.{canPayroll ? '' : ' Only the owner can change it.'}</p>
@@ -78,6 +79,7 @@ export default function Settings() {
           </div>
         )}
       </Card>
+      <TimeZoneSetting />
       <OvertimeLimit />
       <MyPlanCard />
       <LeaveTypes />

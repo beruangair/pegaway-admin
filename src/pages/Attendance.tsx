@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDaily, liveStatus } from '../lib/queries';
 import { friendlyError } from '../lib/supabase';
-import { csvDownload, fmtDate, fmtDuration, fmtTime, todayWib } from '../lib/format';
+import { csvDownload, fmtDate, fmtDuration, fmtTime, todayWib, tzLabel } from '../lib/format';
 import { Button, Card, Chip, EmpCell, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, SearchInput, Select } from '../components/ui';
 
 const STATUS_OPTIONS = [
@@ -46,7 +46,7 @@ export default function Attendance() {
   return (
     <>
       <PageHeader title="Daily attendance"
-        sub={`${fmtDate(date)} · all times WIB`}
+        sub={`${fmtDate(date)} · all times ${tzLabel()}`}
         actions={<Button onClick={exportCsv} disabled={!rows.length}>Export CSV</Button>} />
 
       <Card className="flex flex-wrap items-end gap-3 p-4">

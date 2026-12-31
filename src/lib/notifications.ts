@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase, must } from './supabase';
-import { fmtDate, fmtMoney, fmtTime, todayWib, addDays } from './format';
+import { fmtDate, fmtMoney, fmtTime, todayWib, addDays, orgTimeZone } from './format';
 
 // Admin notifications are built from data that already exists: requests waiting for review
 // and recent blocked mock-location attempts. "Read" is remembered per browser.
@@ -19,7 +19,7 @@ function readSeen() {
 }
 
 export function whenLabel(ts: string) {
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(ts));
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: orgTimeZone() }).format(new Date(ts));
   const t = todayWib();
   if (day === t) return `Today · ${fmtTime(ts)}`;
   if (day === addDays(t, -1)) return `Yesterday · ${fmtTime(ts)}`;

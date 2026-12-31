@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase, must, friendlyError } from '../lib/supabase';
-import { fmtDate, fmtDateTime } from '../lib/format';
+import { fmtDate, fmtDateTime, tzLabel, tzOffsetHours } from '../lib/format';
 import { Button, Card, Chip, Empty, ErrorBox, Field, inputCls, Loading, PageHeader, Select, textareaCls, toast } from '../components/ui';
 
 interface Ann { id?: string; title: string; body: string; category: string; is_pinned: boolean; is_published: boolean; published_at: string | null; expires_at: string | null; created_at?: string }
@@ -15,8 +15,8 @@ function state(a: Ann): { label: string; tone: 'ok' | 'info' | 'mute' } {
   if (a.published_at && new Date(a.published_at).getTime() > now) return { label: 'Scheduled', tone: 'info' };
   return { label: 'Published', tone: 'ok' };
 }
-const toLocal = (ts: string | null) => (ts ? new Date(new Date(ts).getTime() + 7 * 3600_000).toISOString().slice(0, 16) : '');
-const fromLocal = (v: string) => (v ? new Date(v + ':00+07:00').toISOString() : null);
+const toLocal = (ts: string | null) => (ts ? new Date(new Date(ts).getTime() + tzOffsetHours() * 3600_000).toISOString().slice(0, 16) : '');
+const fromLocal = (v: string) => (v ? new Date(`${v}:00+0${tzOffsetHours()}:00`).toISOString() : null);
 
 export default function Announcements() {
   const qc = useQueryClient();
@@ -74,8 +74,8 @@ export default function Announcements() {
             <Field label="Title"><input value={draft.title} maxLength={120} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className={inputCls} /></Field>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Select label="Category" value={draft.category} onChange={(v) => setDraft({ ...draft, category: v })} options={CATS} />
-              <Field label="Publish at (WIB, empty = now)"><input type="datetime-local" value={toLocal(draft.published_at)} onChange={(e) => setDraft({ ...draft, published_at: fromLocal(e.target.value) })} className={inputCls} /></Field>
-              <Field label="Expires (WIB, optional)"><input type="datetime-local" value={toLocal(draft.expires_at)} onChange={(e) => setDraft({ ...draft, expires_at: fromLocal(e.target.value) })} className={inputCls} /></Field>
+              <Field label={`Publish at (${tzLabel()}, empty = now)`}><input type="datetime-local" value={toLocal(draft.published_at)} onChange={(e) => setDraft({ ...draft, published_at: fromLocal(e.target.value) })} className={inputCls} /></Field>
+              <Field label={`Expires (${tzLabel()}, optional)`}><input type="datetime-local" value={toLocal(draft.expires_at)} onChange={(e) => setDraft({ ...draft, expires_at: fromLocal(e.target.value) })} className={inputCls} /></Field>
             </div>
             <Field label="Message"><textarea rows={6} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} className={`${textareaCls} leading-relaxed`} /></Field>
             <label className="flex items-center gap-2.5 text-sm font-semibold"><input type="checkbox" checked={draft.is_pinned} onChange={(e) => setDraft({ ...draft, is_pinned: e.target.checked })} className="h-[18px] w-[18px] accent-primary" />Pin to the top</label>
