@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Owner · Pegaway</title>
+<meta name="description" content="Panduan memakai Pegaway untuk pemilik usaha: menyiapkan jam kerja, lokasi, karyawan, menyetujui pengajuan, dan membaca rekap gaji.">
+<link rel="icon" href="/pegaway-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F7F8FC;
+    --rule: #CFD8EE;
+    --margin: #E0566B;
+    --ink: #1E2230;
+    --muted: #5B6275;
+    --pen: #2449D8;
+    --ok: #13805A;
+    --white: #FFFFFF;
+    --hand: 'Caveat', cursive;
+    --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--white); color: var(--ink); font: 400 17px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--pen); }
+  :focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; border-radius: 6px; }
+  .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+  .top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid #EBEEF5; }
+  .top .wrap { display: flex; align-items: center; gap: 20px; height: 68px; }
+  .top img { height: 28px; display: block; }
+  .top nav { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+  .top nav a { color: var(--ink); text-decoration: none; font-weight: 600; }
+  .top nav a:hover, .top nav a[aria-current] { color: var(--pen); }
+  .btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 12px; padding: 10px 16px; font: 700 14px var(--sans); text-decoration: none; background: var(--pen); color: var(--white); }
+  .btn:hover { background: #1B39B3; }
+  @media (max-width: 760px) { .top nav { display: none; } .top .btn { margin-left: auto; } }
+
+  /* Title sits on a notebook page: ruled lines + red margin, like the landing page. */
+  .intro { background: var(--paper) repeating-linear-gradient(transparent 0 35px, var(--rule) 35px 36px); border-bottom: 1px solid #E4E8F2; }
+  .intro .wrap { position: relative; padding: 48px 0 40px 28px; }
+  .intro .wrap::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--margin); opacity: .7; }
+  .intro h1 { font-size: clamp(34px, 4.6vw, 52px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; margin: 0 0 12px; }
+  .intro p { margin: 0; max-width: 60ch; color: var(--muted); font-size: 18px; }
+  .intro .note { font-family: var(--hand); font-size: 26px; color: var(--pen); margin-top: 10px; transform: rotate(-1deg); display: inline-block; }
+
+  .layout { display: grid; grid-template-columns: 240px 1fr; gap: 56px; padding: 44px 0 72px; }
+  .toc { position: sticky; top: 92px; align-self: start; font-size: 15px; }
+  .toc p { margin: 0 0 8px; font-weight: 700; color: var(--muted); font-size: 13px; }
+  .toc ol { margin: 0; padding: 0 0 0 22px; display: grid; gap: 6px; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc a:hover { color: var(--pen); text-decoration: underline; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; gap: 28px; }
+    .toc { position: static; border: 1px solid #E4E8F2; border-radius: 14px; padding: 16px 18px; background: var(--paper); }
+  }
+
+  article { max-width: 70ch; }
+  section { padding-bottom: 36px; margin-bottom: 36px; border-bottom: 1px solid #EBEEF5; }
+  section:last-child { border-bottom: 0; }
+  h2 { font-size: 27px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 12px; }
+  h3 { font-size: 18px; margin: 26px 0 6px; }
+  p { margin: 0 0 14px; }
+  ul, ol { margin: 0 0 14px; padding-left: 24px; }
+  li { margin-bottom: 6px; }
+  li::marker { color: var(--muted); }
+  b.ui { font-weight: 700; background: #EEF2FD; color: #1C3BB5; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  .path { font-size: 15px; color: var(--muted); margin: -4px 0 14px; }
+  .tip { border-left: 3px solid var(--ok); background: #F1F8F5; padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 0 0 14px; font-size: 16px; }
+  .warn { border-left: 3px solid var(--margin); background: #FDF2F4; padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 0 0 14px; font-size: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; margin: 0 0 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #E4E8F2; vertical-align: top; }
+  th { font-size: 14px; color: var(--muted); font-weight: 700; }
+
+  .help { background: var(--paper); border: 1px solid #E4E8F2; border-radius: 16px; padding: 22px; }
+  .help h2 { font-size: 22px; }
+
+  footer { border-top: 1px solid #EBEEF5; padding: 32px 0 44px; font-size: 14px; color: var(--muted); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
+  footer a { color: var(--muted); }
+  footer .sp { margin-left: auto; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a href="/" aria-label="Pegaway, halaman utama"><img src="/pegaway-landscape-tight.svg" alt="Pegaway"></a>
+    <nav aria-label="Halaman">
+      <a href="/">Beranda</a>
+      <a href="/panduan" aria-current="page">Panduan</a>
+      <a href="https://pegaway-admin.vercel.app/">Masuk</a>
+    </nav>
+    <a class="btn js-help" href="#bantuan">Tanya lewat WhatsApp</a>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <div class="wrap">
+      <h1>Panduan untuk owner</h1>
+      <p>Cara menyiapkan Pegaway untuk usaha Anda, lalu memakainya setiap hari: absensi, persetujuan, dan rekap gaji. Semua pengaturan dilakukan di panel admin di komputer atau HP; karyawan cukup memakai aplikasi Pegaway di HP Android.</p>
+      <span class="note">Nama tombol ditulis persis seperti di panel admin.</span>
+    </div>
+  </div>
+
+  <div class="wrap layout">
+    <nav class="toc" aria-label="Isi panduan">
+      <p>Isi panduan</p>
+      <ol>
+        <li><a href="#mulai">Mulai dalam 4 langkah</a></li>
+        <li><a href="#jadwal">Jam kerja</a></li>
+        <li><a href="#lokasi">Lokasi kerja</a></li>
+        <li><a href="#karyawan">Karyawan</a></li>
+        <li><a href="#harian">Absensi harian</a></li>
+        <li><a href="#persetujuan">Persetujuan</a></li>
+        <li><a href="#cuti">Cuti dan izin</a></li>
+        <li><a href="#rekap">Rekap gaji</a></li>
+        <li><a href="#libur">Hari libur dan pengumuman</a></li>
+        <li><a href="#pengaturan">Pengaturan</a></li>
+        <li><a href="#paket">Paket dan tagihan</a></li>
+        <li><a href="#aplikasi">Yang dilakukan karyawan</a></li>
+        <li><a href="#bantuan">Butuh bantuan</a></li>
+      </ol>
+    </nav>
+
+    <article>
+      <section id="mulai">
+        <h2>Mulai dalam 4 langkah</h2>
+        <p>Setelah mendaftar dengan kode undangan dan mengonfirmasi email, masuk ke panel admin di <a href="https://pegaway-admin.vercel.app/">pegaway-admin.vercel.app</a>. Di <b class="ui">Dashboard</b> ada daftar langkah yang akan tercentang sendiri:</p>
+        <ol>
+          <li><b>Atur jam kerja.</b> Pakai jadwal awal yang sudah tersedia, atau buat sendiri di <b class="ui">Schedules</b>.</li>
+          <li><b>Tambahkan lokasi kerja.</b> Titik toko atau kantor tempat karyawan absen.</li>
+          <li><b>Tambahkan karyawan pertama.</b> Panel admin membuatkan akun dan kata sandi sementara.</li>
+          <li><b>Karyawan masuk di aplikasi.</b> Kirim detail masuknya; setelah dia masuk, dia bisa langsung Clock In.</li>
+        </ol>
+        <div class="tip">Usaha Anda di luar zona WIB? Atur zonanya dulu di <b class="ui">Settings</b> → <b class="ui">Time zone</b> sebelum membuat jadwal. Lihat <a href="#pengaturan">Pengaturan</a>.</div>
+      </section>
+
+      <section id="jadwal">
+        <h2>Jam kerja</h2>
+        <p class="path">Menu: People → <b class="ui">Schedules</b></p>
+        <p>Setiap karyawan mengikuti satu jadwal. Klik <b class="ui">New schedule</b> dan pilih jenisnya:</p>
+        <table>
+          <thead><tr><th scope="col">Jenis</th><th scope="col">Cocok untuk</th></tr></thead>
+          <tbody>
+            <tr><td><b class="ui">Single session</b></td><td>Satu jam kerja per hari, misalnya 08:00–17:00. Pilihan untuk kebanyakan toko dan kantor.</td></tr>
+            <tr><td><b class="ui">Split shift</b></td><td>Dua sesi dengan jeda panjang di tengah, misalnya pagi dan malam. Satu perusahaan hanya bisa punya satu jadwal split.</td></tr>
+          </tbody>
+        </table>
+        <p>Yang diatur di jadwal:</p>
+        <ul>
+          <li><b>Hari kerja</b> dan <b>jam mulai–selesai</b>.</li>
+          <li><b>Buka lebih awal:</b> berapa menit sebelum jam mulai karyawan sudah boleh Clock In.</li>
+          <li><b class="ui">Late tolerance (min)</b>: batas terlambat. Lewat dari batas ini, karyawan harus mengirim pengajuan Clock In manual yang Anda setujui.</li>
+          <li><b class="ui">Break</b>: istirahat bisa ditekan sendiri oleh karyawan, atau dipotong otomatis (misalnya 60 menit) bila dia bekerja lebih dari 4 jam.</li>
+          <li><b class="ui">Available from</b>: tanggal mulai berlaku. Perubahan jadwal tidak mengubah absensi yang sudah lewat.</li>
+        </ul>
+        <p>Jadwal dipasang per karyawan di halaman karyawan tersebut.</p>
+      </section>
+
+      <section id="lokasi">
+        <h2>Lokasi kerja</h2>
+        <p class="path">Menu: People → <b class="ui">Work locations</b></p>
+        <p>Clock In, istirahat, dan Clock Out harus dilakukan di dalam radius lokasi. Klik <b class="ui">Add location</b>, lalu:</p>
+        <ol>
+          <li>Buka Google Maps, tekan lama titik toko Anda, lalu salin angka koordinat yang muncul (contoh: <code>-6.5971, 106.8060</code>).</li>
+          <li>Tempel di kolom <b class="ui">Paste coordinates</b>. Latitude dan longitude terisi sendiri.</li>
+          <li>Atur radius, minimal 30 meter. 100–200 meter biasanya pas, karena GPS HP bisa meleset beberapa puluh meter.</li>
+        </ol>
+        <p>Karyawan yang sedang bertugas di luar, misalnya mengantar barang, bisa mengirim pengajuan absen di luar lokasi dari aplikasi untuk Anda setujui.</p>
+      </section>
+
+      <section id="karyawan">
+        <h2>Karyawan</h2>
+        <p class="path">Menu: People → <b class="ui">Employees</b></p>
+        <p>Klik <b class="ui">Add employee</b> dan isi nama, email, lokasi utama, jadwal, hari kerja pertama, dan jatah cuti tahunan. Setelah disimpan:</p>
+        <ol>
+          <li>Panel admin menampilkan <b class="ui">Temporary password</b>. Kata sandi ini hanya tampil sekali.</li>
+          <li>Klik <b class="ui">Copy details with app link</b>, lalu kirim lewat WhatsApp ke karyawan. Pesannya berisi link aplikasi di Google Play, email, dan kata sandi.</li>
+          <li>Karyawan memasang aplikasi, masuk, lalu bisa mengganti kata sandinya sendiri.</li>
+        </ol>
+        <p>Karyawan yang berhenti cukup dinonaktifkan dari halaman karyawan. Riwayat absensinya tetap tersimpan untuk rekap.</p>
+        <div class="tip">Lupa kata sandi? Di halaman karyawan, owner dan admin bisa membuat kata sandi baru.</div>
+      </section>
+
+      <section id="harian">
+        <h2>Absensi harian</h2>
+        <p class="path">Menu: <b class="ui">Dashboard</b> dan Attendance → <b class="ui">Daily attendance</b></p>
+        <p><b class="ui">Dashboard</b> menunjukkan siapa yang sudah masuk, terlambat, sedang istirahat, dan belum datang hari ini. Di <b class="ui">Daily attendance</b> Anda bisa memilih tanggal lain dan membuka detail tiap karyawan: jam masuk dan pulang, lokasi, dan foto selfie.</p>
+        <ul>
+          <li>Foto selfie disimpan 3 bulan, lalu dihapus otomatis. Data jam absennya tetap ada.</li>
+          <li>Kunjungan ke klien tercatat di Attendance → <b class="ui">Client visits</b>.</li>
+          <li>Percobaan absen yang mencurigakan, seperti lokasi palsu atau selfie yang gagal dicek, muncul di <b class="ui">Security</b>.</li>
+        </ul>
+      </section>
+
+      <section id="persetujuan">
+        <h2>Persetujuan</h2>
+        <p class="path">Menu: Approvals → <b class="ui">Requests</b>, <b class="ui">Leave</b>, <b class="ui">Reimbursements</b></p>
+        <p>Angka merah di menu menunjukkan pengajuan yang menunggu. Karyawan mendapat notifikasi di HP begitu Anda memutuskan.</p>
+        <h3>Requests</h3>
+        <ul>
+          <li><b>Clock In manual:</b> karyawan datang setelah batas terlambat.</li>
+          <li><b>Di luar lokasi:</b> karyawan absen dari luar radius lokasi kerja.</li>
+          <li><b>Lembur:</b> setelah Clock Out, karyawan mengajukan lembur. Setelah disetujui, dia menekan Overtime In dan Overtime Out di aplikasi.</li>
+        </ul>
+        <p>Klik <b class="ui">Approve</b> atau <b class="ui">Reject</b>. Untuk menolak, alasan wajib diisi supaya karyawan tahu sebabnya.</p>
+        <h3>Reimbursements</h3>
+        <p>Klaim biaya dengan foto struk. Alurnya dua langkah: <b class="ui">Approve</b> dulu, lalu <b class="ui">Mark as paid</b> setelah uangnya ditransfer.</p>
+      </section>
+
+      <section id="cuti">
+        <h2>Cuti dan izin</h2>
+        <p class="path">Menu: Approvals → <b class="ui">Leave</b></p>
+        <ul>
+          <li>Jenis cuti bawaan: cuti tahunan, sakit, dan izin. Jenis lain bisa ditambah di <b class="ui">Settings</b>.</li>
+          <li>Jumlah hari cuti dihitung dari hari kerja di jadwal karyawan, jadi hari libur dan hari off tidak ikut terpotong.</li>
+          <li>Jatah cuti tahunan bisa diatur per karyawan, atau sekaligus untuk semua lewat <b class="ui">Set balance for everyone</b>.</li>
+        </ul>
+        <h3>Cuti setengah hari</h3>
+        <p>Karyawan memilih <b>Paruh pertama</b> atau <b>Paruh kedua</b>. Contoh untuk jadwal 08:00–17:00 dengan istirahat 1 jam:</p>
+        <table>
+          <thead><tr><th scope="col">Pilihan</th><th scope="col">Karyawan bekerja</th></tr></thead>
+          <tbody>
+            <tr><td>Paruh pertama libur</td><td>13:00–17:00. Clock In siang tidak dihitung terlambat.</td></tr>
+            <tr><td>Paruh kedua libur</td><td>08:00–12:00, lalu Clock Out.</td></tr>
+          </tbody>
+        </table>
+        <p>Di rekap gaji, target jam hari itu dihitung setengah.</p>
+      </section>
+
+      <section id="rekap">
+        <h2>Rekap gaji</h2>
+        <p class="path">Menu: Attendance → <b class="ui">Payroll recap</b></p>
+        <p>Rekap per periode gaji: hari hadir, terlambat, tidak hadir, cuti, jam kerja dibanding target, dan lembur untuk setiap karyawan. Pakai <b class="ui">Previous period</b> dan <b class="ui">Next period</b> untuk berpindah periode.</p>
+        <p>Klik <b class="ui">Export Excel</b> untuk mengunduh file berisi ringkasan per karyawan dan rincian harian, siap dipakai menghitung gaji.</p>
+        <div class="tip">Gaji dibayar tanggal 25? Atur awal periode di <b class="ui">Settings</b> → <b class="ui">Payroll period</b>, misalnya tanggal 26 sampai 25 bulan berikutnya.</div>
+      </section>
+
+      <section id="libur">
+        <h2>Hari libur dan pengumuman</h2>
+        <h3>Holidays</h3>
+        <p class="path">Menu: People → <b class="ui">Holidays</b></p>
+        <p>Tambahkan tanggal merah dan cuti bersama lewat <b class="ui">Add holiday</b>. Pada tanggal itu tidak ada Clock In dan pengingat, dan karyawan tidak dihitung tidak hadir.</p>
+        <h3>Announcements</h3>
+        <p class="path">Menu: System → <b class="ui">Announcements</b></p>
+        <p>Tulis pengumuman, misalnya jadwal stock opname atau info THR, lalu klik <b class="ui">Publish</b>. Semua karyawan mendapat notifikasi di HP. Pengumuman bisa dijadwalkan dan diberi tanggal kedaluwarsa.</p>
+      </section>
+
+      <section id="pengaturan">
+        <h2>Pengaturan</h2>
+        <p class="path">Menu: System → <b class="ui">Settings</b></p>
+        <table>
+          <thead><tr><th scope="col">Bagian</th><th scope="col">Fungsinya</th></tr></thead>
+          <tbody>
+            <tr><td><b class="ui">Time zone</b></td><td>WIB, WITA, atau WIT. Semua jam di aplikasi dan panel admin mengikuti zona ini. Hanya owner yang bisa mengubahnya.</td></tr>
+            <tr><td><b class="ui">Overtime</b></td><td>Batas lembur per hari: mati, 1, 2, 3, atau 4 jam. Batas 18 jam per minggu selalu berlaku, sesuai PP 35/2021.</td></tr>
+            <tr><td><b class="ui">Payroll period</b></td><td>Tanggal awal periode gaji.</td></tr>
+            <tr><td>Jenis cuti</td><td>Tambah atau ubah jenis cuti dan izin.</td></tr>
+            <tr><td><b class="ui">Admin accounts</b></td><td>Owner bisa menjadikan karyawan sebagai admin untuk membantu menyetujui pengajuan dan mengelola karyawan.</td></tr>
+            <tr><td><b class="ui">Admin activity</b></td><td>Catatan perubahan yang dilakukan owner dan admin.</td></tr>
+          </tbody>
+        </table>
+        <div class="warn">Mengubah zona waktu menggeser jam jadwal ke zona baru mulai hari berikutnya. Lakukan di luar jam kerja.</div>
+      </section>
+
+      <section id="paket">
+        <h2>Paket dan tagihan</h2>
+        <p>Paket aktif dan masa berlakunya terlihat di <b class="ui">Settings</b> → <b class="ui">Plan &amp; billing</b>. Paket gratis untuk mencoba, dengan 1 karyawan; owner tidak dihitung.</p>
+        <ul>
+          <li>Tagihan dikirim sebagai invoice PDF dan dibayar dengan transfer bank.</li>
+          <li>Setelah masa aktif habis ada masa tenggang 7 hari. Selama masa itu muncul pengingat di panel admin.</li>
+          <li>Bila belum dibayar setelah masa tenggang, akun dinonaktifkan sementara dan karyawan tidak bisa absen. Data tidak hilang, dan akun aktif lagi begitu pembayaran dikonfirmasi.</li>
+        </ul>
+        <p>Harga paket ada di <a href="/#harga">halaman utama</a>.</p>
+      </section>
+
+      <section id="aplikasi">
+        <h2>Yang dilakukan karyawan</h2>
+        <p>Karyawan memakai aplikasi Pegaway di <a href="https://play.google.com/store/apps/details?id=com.ariflutfhansah.pegaway">Google Play</a>. Setiap hari:</p>
+        <ol>
+          <li>Datang ke lokasi kerja dan buka aplikasi.</li>
+          <li>Tekan <b>Clock In</b>, lalu ambil selfie. Lokasi GPS dicek otomatis.</li>
+          <li>Tekan <b>Break</b> dan <b>After break</b> saat istirahat, kecuali istirahat dipotong otomatis.</li>
+          <li>Tekan <b>Clock Out</b> saat pulang.</li>
+        </ol>
+        <p>Dari aplikasi, karyawan juga bisa mengajukan cuti, lembur, absen di luar lokasi, dan reimbursement, mencatat kunjungan klien, serta membaca pengumuman. Aplikasi mengingatkan jam masuk dan pulang lewat notifikasi.</p>
+        <div class="tip">Minta karyawan mengizinkan lokasi, kamera, dan notifikasi saat pertama kali membuka aplikasi. Tanpa izin lokasi dan kamera, Clock In tidak bisa dilakukan.</div>
+      </section>
+
+      <section id="bantuan" class="help">
+        <h2>Butuh bantuan?</h2>
+        <p>Hubungi kami lewat WhatsApp. Sebutkan nama usaha dan kirim screenshot bila ada pesan error.</p>
+        <a class="btn js-help" href="#">Chat WhatsApp</a>
+      </section>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr"></span> Valeris Studio</span>
+    <a href="https://pegaway-admin.vercel.app/privacy?lang=id">Kebijakan Privasi</a>
+    <a href="https://pegaway-admin.vercel.app/terms?lang=id">Ketentuan</a>
+    <a href="https://play.google.com/store/apps/details?id=com.ariflutfhansah.pegaway">Google Play</a>
+    <a class="sp" href="https://pegaway-admin.vercel.app/">Masuk ke panel admin</a>
+  </div>
+</footer>
+
+<script>
+  const WHATSAPP_NUMBER = '6285717191090';
+  const help = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Halo, saya butuh bantuan memakai Pegaway.\nNama usaha: \nPertanyaan: ')}`;
+  document.querySelectorAll('.js-help').forEach((a) => { a.href = help; a.target = '_blank'; a.rel = 'noopener'; });
+  document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
